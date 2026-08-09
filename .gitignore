@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+_pylibs/
+
+# 环境与密钥（严禁上传）
+.env
+.env.*
+!.env.example
+
+# 数据库与运行时
+*.db
+*.db-journal
+mes-server/prisma/dev.db
+*.log
+
+# 构建产物
+dist/
+build/
+
+# 工作文件（自动化截图、临时文件）
+video-frames/
+login-screenshot.png
+screenshot-2.png
+
+# 相机原片素材库（2.3G，仅存本地）
+展吉包装官网/100EOSR6/
+
+# 系统文件
+Thumbs.db
+.DS_Store

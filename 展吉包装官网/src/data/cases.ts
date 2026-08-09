@@ -1,0 +1,235 @@
+export type CaseItem = {
+  id: string;
+  title: string;
+  category: string;
+  productSlug?: string;
+  image: string;
+  gallery: string[];
+  summary: string;
+  highlights: string[];
+};
+
+export const cases: CaseItem[] = [
+  {
+    id: 'box-001',
+    title: '橘金双支烈酒礼盒',
+    category: '酒类礼盒',
+    productSlug: 'wine',
+    image: '/images/catalog/Spirits_double_bottle_box_001.webp',
+    gallery: ['/images/catalog/Spirits_double_bottle_box_001.webp', '/images/catalog/Spirits_double_bottle_box_001_open.webp'],
+    summary: '橘金双支烈酒礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-002',
+    title: '四叶草化妆品礼盒',
+    category: '化妆品礼盒',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Cosmetics_clover_rigid_box_002.webp',
+    gallery: ['/images/catalog/Cosmetics_clover_rigid_box_002.webp', '/images/catalog/Cosmetics_clover_rigid_box_002_open.webp'],
+    summary: '四叶草化妆品礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-003',
+    title: '蓝金曼陀罗精品礼盒',
+    category: '精品定制',
+    productSlug: 'health',
+    image: '/images/catalog/Gift_blue_mandala_box_003.webp',
+    gallery: ['/images/catalog/Gift_blue_mandala_box_003.webp', '/images/catalog/Gift_blue_mandala_box_003_open.webp'],
+    summary: '蓝金曼陀罗精品礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-004',
+    title: '木纹六罐茶礼盒',
+    category: '保健品礼盒',
+    productSlug: 'health',
+    image: '/images/catalog/Tea_woodgrain_tin_box_004.webp',
+    gallery: ['/images/catalog/Tea_woodgrain_tin_box_004.webp', '/images/catalog/Tea_woodgrain_tin_box_004_open.webp'],
+    summary: '木纹六罐茶礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-005',
+    title: '红金徽标化妆品礼盒',
+    category: '化妆品礼盒',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Cosmetics_red_logo_box_005.webp',
+    gallery: ['/images/catalog/Cosmetics_red_logo_box_005.webp', '/images/catalog/Cosmetics_red_logo_box_005_open.webp'],
+    summary: '红金徽标化妆品礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-006',
+    title: '绝缝红心礼盒',
+    category: '精品定制',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Heart_red_quilted_box_006.webp',
+    gallery: ['/images/catalog/Heart_red_quilted_box_006.webp', '/images/catalog/Heart_red_quilted_box_006_open.webp'],
+    summary: '绝缝红心礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-007',
+    title: '黑金多层抽屉礼盒',
+    category: '精品定制',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Luxury_black_gold_drawer_box_007.webp',
+    gallery: ['/images/catalog/Luxury_black_gold_drawer_box_007.webp', '/images/catalog/Luxury_black_gold_drawer_box_007_open.webp'],
+    summary: '黑金多层抽屉礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-008',
+    title: '哑光黑圆形内托礼盒',
+    category: '精品定制',
+    productSlug: 'health',
+    image: '/images/catalog/Watch_black_round_insert_box_008.webp',
+    gallery: ['/images/catalog/Watch_black_round_insert_box_008.webp', '/images/catalog/Watch_black_round_insert_box_008_open.webp'],
+    summary: '哑光黑圆形内托礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-009',
+    title: '青绿金扣首饰礼盒',
+    category: '精品定制',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Jewelry_teal_latch_box_009.webp',
+    gallery: ['/images/catalog/Jewelry_teal_latch_box_009.webp', '/images/catalog/Jewelry_teal_latch_box_009_open.webp'],
+    summary: '青绿金扣首饰礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-010',
+    title: '红金山水烈酒礼盒',
+    category: '酒类礼盒',
+    productSlug: 'wine',
+    image: '/images/catalog/Spirits_red_landscape_box_010.webp',
+    gallery: ['/images/catalog/Spirits_red_landscape_box_010.webp', '/images/catalog/Spirits_red_landscape_box_010_open.webp'],
+    summary: '红金山水烈酒礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-011',
+    title: '祥龙红金圆形礼盒',
+    category: '纪念品礼盒',
+    productSlug: 'souvenir',
+    image: '/images/catalog/Tea_red_dragon_medal_box_011.webp',
+    gallery: ['/images/catalog/Tea_red_dragon_medal_box_011.webp', '/images/catalog/Tea_red_dragon_medal_box_011_open.webp'],
+    summary: '祥龙红金圆形礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-012',
+    title: '蓝金边框首饰礼盒',
+    category: '精品定制',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Jewelry_blue_gold_frame_box_012.webp',
+    gallery: ['/images/catalog/Jewelry_blue_gold_frame_box_012.webp', '/images/catalog/Jewelry_blue_gold_frame_box_012_open.webp'],
+    summary: '蓝金边框首饰礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-013',
+    title: '黑金茶器套装礼盒',
+    category: '保健品礼盒',
+    productSlug: 'health',
+    image: '/images/catalog/Tea_black_calligraphy_set_box_013.webp',
+    gallery: ['/images/catalog/Tea_black_calligraphy_set_box_013.webp', '/images/catalog/Tea_black_calligraphy_set_box_013_open.webp'],
+    summary: '黑金茶器套装礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-014',
+    title: '藏青金框精品礼盒',
+    category: '精品定制',
+    productSlug: 'coffee-food',
+    image: '/images/catalog/Gift_navy_gold_frame_box_014.webp',
+    gallery: ['/images/catalog/Gift_navy_gold_frame_box_014.webp', '/images/catalog/Gift_navy_gold_frame_box_014_open.webp'],
+    summary: '藏青金框精品礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-015',
+    title: '传统红金翻盖礼盒',
+    category: '纪念品礼盒',
+    productSlug: 'souvenir',
+    image: '/images/catalog/Traditional_red_flip_box_015.webp',
+    gallery: ['/images/catalog/Traditional_red_flip_box_015.webp', '/images/catalog/Traditional_red_flip_box_015_open.webp'],
+    summary: '传统红金翻盖礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-016',
+    title: '红金双开门礼盒',
+    category: '纪念品礼盒',
+    productSlug: 'souvenir',
+    image: '/images/catalog/Double_door_red_gold_box_016.webp',
+    gallery: ['/images/catalog/Double_door_red_gold_box_016.webp', '/images/catalog/Double_door_red_gold_box_016_open.webp'],
+    summary: '红金双开门礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-017',
+    title: '拱形红金礼盒',
+    category: '端午礼盒',
+    productSlug: 'dragon-boat',
+    image: '/images/catalog/Arched_red_happiness_box_017.webp',
+    gallery: ['/images/catalog/Arched_red_happiness_box_017.webp', '/images/catalog/Arched_red_happiness_box_017_open.webp'],
+    summary: '拱形红金礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-018',
+    title: '香槟金单支酒盒',
+    category: '酒类礼盒',
+    productSlug: 'wine',
+    image: '/images/catalog/Wine_tan_gold_bottle_box_018.webp',
+    gallery: ['/images/catalog/Wine_tan_gold_bottle_box_018.webp', '/images/catalog/Wine_tan_gold_bottle_box_018_open.webp'],
+    summary: '香槟金单支酒盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-019',
+    title: '红木三格木盒',
+    category: '精品定制',
+    productSlug: 'health',
+    image: '/images/catalog/Wooden_mahogany_watch_box_019.webp',
+    gallery: ['/images/catalog/Wooden_mahogany_watch_box_019.webp', '/images/catalog/Wooden_mahogany_watch_box_019_open.webp'],
+    summary: '红木三格木盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-020',
+    title: '黑红爱心化妆品礼盒',
+    category: '化妆品礼盒',
+    productSlug: 'cosmetics',
+    image: '/images/catalog/Cosmetics_black_red_heart_box_020.webp',
+    gallery: ['/images/catalog/Cosmetics_black_red_heart_box_020.webp', '/images/catalog/Cosmetics_black_red_heart_box_020_open.webp'],
+    summary: '黑红爱心化妆品礼盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+  {
+    id: 'box-021',
+    title: '红色六格礼品盒',
+    category: '咖啡/食品礼盒',
+    productSlug: 'coffee-food',
+    image: '/images/catalog/Red_compartment_gift_box_021.webp',
+    gallery: ['/images/catalog/Red_compartment_gift_box_021.webp', '/images/catalog/Red_compartment_gift_box_021_open.webp'],
+    summary: '红色六格礼品盒，精品灰板裏糊工艺，实拍展示盒型与开盒结构。',
+    highlights: ['实拍成品', '开合结构', '精品裏糊'],
+  },
+];
+
+export function getCaseById(id: string) {
+  return cases.find((c) => c.id === id);
+}
+
+export function getCasesByCategory(category: string) {
+  return cases.filter((c) => c.category === category);
+}
+
+export function getCasesByProductSlug(slug: string) {
+  return cases.filter((c) => c.productSlug === slug);
+}

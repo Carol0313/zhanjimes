@@ -1,0 +1,188 @@
+// 展吉包装 MES · 数据库结构
+// 开发期用 SQLite（file:./dev.db），上线切 PostgreSQL 只需改 provider
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 用户：admin=李校峰/方建柱 director=阿德 finance=财务 warehouse=李东 diecut=李连 line=线长
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String?
+  role         String // admin | director | finance | warehouse | diecut | line
+  title        String   @default("")
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  code          String         @unique // ZJ-2026-001
+  customer      String
+  product       String
+  quantity      Int
+  unit          String         @default("个")
+  specs         String         @default("")
+  designStatus  String         @default("客户提供完整稿")
+  saleAmount    Float          @default(0)
+  unitPrice     Float          @default(0) // 单价（元/个），总价=saleAmount
+  specialReq    String         @default("") // 客户特殊要求
+  deadline      String
+  createdById   String         @default("")
+  createdByName String         @default("")
+  createdAt     DateTime       @default(now())
+  completed     Boolean        @default(false)
+  // 专属成本（订单级）
+  knifeMoldFee  Float          @default(0)
+  freight       Float          @default(0)
+  freightPayer  String         @default("zhanji") // zhanji | customer
+  pieceRate     Float          @default(0)
+  nodes         OrderNode[]
+  items         PurchaseItem[]
+  files         FileRec[]
+  products      OrderProduct[]
+}
+
+// 订单产品明细（一张订单可多个产品，各自数量/单价/规格）
+model OrderProduct {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  name      String
+  quantity  Float
+  unit      String  @default("个")
+  unitPrice Float   @default(0)
+  specs     String  @default("") // 该产品的规格工艺补充
+}
+
+model OrderNode {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  key          String // entry|craft|proofing|purchase|printing|finishing|receive|diecut|assembly|qc|stocking|delivery
+  status       String   @default("pending") // pending | done | skipped
+  plannedDate  String?
+  completedAt  String?
+  completedBy  String?
+  remark       String?
+  returned     Boolean  @default(false)
+  returnReason String?
+  // 环节报数
+  actualQty    Int?
+  defectQty    Int?
+  defectAction String? // 返工 | 报废 | 补做
+  // 外协
+  vendor       String?
+  outsourceFee Float?
+  expectReturn String?
+}
+
+model PurchaseItem {
+  id           String  @id @default(cuid())
+  orderId      String? // 为空 = 公共材料（胶水/电池/磁铁等，不专属订单，费用归公共成本）
+  order        Order?  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  material     String
+  spec         String  @default("")
+  quantity     Float
+  unit         String  @default("张")
+  supplier     String  @default("")
+  price        Float   @default(0)
+  expectedDate String  @default("")
+  status       String  @default("pending") // pending | purchased | received
+  inStock      Boolean @default(false) // 现货：厂内已有，无需采购
+  receivedAt   String?
+  receivedBy   String?
+}
+
+// 客户档案（仅老板可维护与查阅）
+model Customer {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  contact     String   @default("") // 联系人
+  phone       String   @default("") // 电话/微信
+  address     String   @default("")
+  invoiceInfo String   @default("") // 开票资料：抬头、税号、开户行及账号等
+  note        String   @default("") // 合作习惯、账期等
+  createdAt   DateTime @default(now())
+}
+
+// 公共成本（按月）
+model PublicCost {
+  id           String @id @default(cuid())
+  month        String @unique // YYYY-MM
+  rent         Float  @default(0)
+  utilities    Float  @default(0)
+  depreciation Float  @default(0)
+  salaries     Float  @default(0)
+  supplies     Float  @default(0)
+}
+
+// 对账单
+model Statement {
+  id              String   @id @default(cuid())
+  vendor          String
+  month           String // YYYY-MM
+  statementAmount Float
+  createdBy       String   @default("")
+  createdAt       DateTime @default(now())
+}
+
+// 附件（回签照片、工艺完稿）
+model FileRec {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  nodeKey    String?
+  kind       String // receipt | craft | other
+  path       String
+  uploadedBy String   @default("")
+  createdAt  DateTime @default(now())
+}
+
+// 操作留痕
+model OperationLog {
+  id        String   @id @default(cuid())
+  userId    String   @default("")
+  userName  String   @default("")
+  action    String // login | create_order | complete_node | return_node | receive_item ...
+  orderId   String?
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// 站内通知
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // task=正式待办 | upcoming=预告 | done=完结 | overdue=逾期
+  content   String
+  orderId   String?
+  nodeKey   String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// 协作厂/供应商档案
+model Vendor {
+  id      String  @id @default(cuid())
+  name    String  @unique
+  type    String // printing | stamping | uv | knife | paper | logistics | other
+  contact String  @default("")
+  note    String  @default("")
+}
+
+// 成就徽章（AI 模块）
+model Achievement {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String // gold_knife | rocket_team | eagle_eye ...
+  name      String
+  orderId   String?
+  grantedAt DateTime @default(now())
+}
