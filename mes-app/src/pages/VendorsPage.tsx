@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const TYPE_ORDER = ['printing', 'stamping', 'uv', 'paper', 'knife', 'logistics', 'other'];
+const TYPE_ORDER = ['printing', 'platemaking', 'stamping', 'uv', 'paper', 'knife', 'logistics', 'other'];
 
 export default function VendorsPage() {
   const { user, vendors, createVendor, updateVendor, deleteVendor } = useStore();
@@ -22,6 +22,8 @@ export default function VendorsPage() {
   const [type, setType] = useState('printing');
   const [contact, setContact] = useState('');
   const [note, setNote] = useState('');
+  const [aliases, setAliases] = useState('');
+  const [paymentDays, setPaymentDays] = useState('');
 
   if (!user) return null;
   if (user.role !== 'admin') {
@@ -35,16 +37,25 @@ export default function VendorsPage() {
   if (others.length > 0) grouped.push({ type: 'other', list: others });
 
   const openCreate = () => {
-    setEditing(null); setName(''); setType('printing'); setContact(''); setNote('');
+    setEditing(null); setName(''); setType('printing'); setContact(''); setNote(''); setAliases(''); setPaymentDays('');
     setOpen(true);
   };
   const openEdit = (v: Vendor) => {
     setEditing(v); setName(v.name); setType(v.type); setContact(v.contact); setNote(v.note);
+    setAliases(v.aliases || ''); setPaymentDays(v.paymentDays ? String(v.paymentDays) : '');
     setOpen(true);
   };
   const save = async () => {
-    if (editing) await updateVendor(editing.id, { name: name.trim(), type, contact: contact.trim(), note: note.trim() });
-    else await createVendor({ name: name.trim(), type, contact: contact.trim(), note: note.trim() });
+    const patch = {
+      name: name.trim(),
+      type,
+      contact: contact.trim(),
+      note: note.trim(),
+      aliases: aliases.trim(),
+      paymentDays: Number(paymentDays) || 0,
+    };
+    if (editing) await updateVendor(editing.id, patch);
+    else await createVendor(patch);
     setOpen(false);
   };
 
@@ -54,7 +65,7 @@ export default function VendorsPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-800">供应商管理</h2>
           <p className="text-sm text-slate-500 mt-1">
-            固定协作厂档案。外发印刷/烫金/UV、纸张采购、发货物流都从这里选择，名字保持统一，对账更清楚。
+            固定协作厂档案。外发印刷/烫金/UV、纸张采购、发货物流都从这里选择；可填别名与账期天数，方便自动对账提醒。
           </p>
         </div>
         <Button onClick={openCreate}><Plus className="h-4 w-4 mr-1.5" /> 新增供应商</Button>
@@ -66,6 +77,7 @@ export default function VendorsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>名称</TableHead><TableHead>类型</TableHead>
+                <TableHead>账期</TableHead><TableHead>别名</TableHead>
                 <TableHead>联系方式</TableHead><TableHead>备注</TableHead><TableHead></TableHead>
               </TableRow>
             </TableHeader>
@@ -73,7 +85,7 @@ export default function VendorsPage() {
               {grouped.map((g) => (
                 <Fragment key={g.type}>
                   <TableRow className="bg-slate-50 hover:bg-slate-50">
-                    <TableCell colSpan={5} className="py-2 text-xs font-semibold text-slate-500">
+                    <TableCell colSpan={7} className="py-2 text-xs font-semibold text-slate-500">
                       <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" />{VENDOR_TYPE_NAME[g.type] ?? g.type}（{g.list.length}）</span>
                     </TableCell>
                   </TableRow>
@@ -81,6 +93,8 @@ export default function VendorsPage() {
                     <TableRow key={v.id}>
                       <TableCell className="font-medium">{v.name}</TableCell>
                       <TableCell><Badge variant="secondary">{VENDOR_TYPE_NAME[v.type] ?? v.type}</Badge></TableCell>
+                      <TableCell className="text-slate-500">{v.paymentDays ? `${v.paymentDays}天` : '—'}</TableCell>
+                      <TableCell className="text-slate-500 text-xs max-w-[120px] truncate">{v.aliases || '—'}</TableCell>
                       <TableCell className="text-slate-500">{v.contact || '—'}</TableCell>
                       <TableCell className="text-slate-500">{v.note || '—'}</TableCell>
                       <TableCell>
@@ -96,7 +110,7 @@ export default function VendorsPage() {
                 </Fragment>
               ))}
               {vendors.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-center text-slate-400 py-10">暂无供应商，点右上角新增</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center text-slate-400 py-10">暂无供应商，点右上角新增</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
@@ -125,6 +139,14 @@ export default function VendorsPage() {
             <div>
               <Label>联系方式</Label>
               <Input className="mt-1.5" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="电话/微信（可选）" />
+            </div>
+            <div>
+              <Label>别名（对账匹配，逗号分隔）</Label>
+              <Input className="mt-1.5" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="如：华裕,华裕印刷" />
+            </div>
+            <div>
+              <Label>账期天数</Label>
+              <Input type="number" className="mt-1.5" value={paymentDays} onChange={(e) => setPaymentDays(e.target.value)} placeholder="如 30；0=不提醒" />
             </div>
             <div>
               <Label>备注</Label>

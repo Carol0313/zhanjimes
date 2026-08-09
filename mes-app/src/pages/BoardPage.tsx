@@ -1,18 +1,19 @@
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { useStore } from '@/store/AppContext';
-import { canViewOrder, currentNodeDef, fmtDate, isOverdue } from '@/types';
+import { canViewOrder, currentNodeDef, fmtDate, isOverdue, nodeOwnerLabel, nodeTitle } from '@/types';
 import type { Order } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
-/** 看板分列：按当前节点归组 */
+/** 看板分列：按当前节点归组（含独立打样单） */
 const COLUMNS: { key: string; label: string; match: (o: Order) => boolean }[] = [
-  { key: 'pre', label: '前期（工艺/打样/采购）', match: (o) => !o.completed && ['entry', 'craft', 'proofing', 'purchase'].includes(currentNodeDef(o)?.key ?? '') },
+  { key: 'sample', label: '打样单', match: (o) => !o.completed && o.kind === 'sample' },
+  { key: 'pre', label: '前期（工艺/采购）', match: (o) => !o.completed && o.kind !== 'sample' && ['entry', 'craft', 'proofing', 'purchase'].includes(currentNodeDef(o)?.key ?? '') },
   { key: 'outsource', label: '外协（印刷/烫金UV）', match: (o) => !o.completed && ['printing', 'finishing'].includes(currentNodeDef(o)?.key ?? '') },
   { key: 'receive', label: '回厂收料', match: (o) => !o.completed && currentNodeDef(o)?.key === 'receive' },
-  { key: 'diecut', label: '模切', match: (o) => !o.completed && currentNodeDef(o)?.key === 'diecut' },
+  { key: 'diecut', label: '模切', match: (o) => !o.completed && o.kind !== 'sample' && currentNodeDef(o)?.key === 'diecut' },
   { key: 'assembly', label: '流水线', match: (o) => !o.completed && currentNodeDef(o)?.key === 'assembly' },
   { key: 'qc', label: '质检 / 入库', match: (o) => !o.completed && ['qc', 'stocking'].includes(currentNodeDef(o)?.key ?? '') },
   { key: 'delivery', label: '发货', match: (o) => !o.completed && currentNodeDef(o)?.key === 'delivery' },
@@ -27,9 +28,12 @@ function OrderCard({ order }: { order: Order }) {
     <Link to={`/orders/${order.id}`}>
       <Card className={`hover:shadow-md transition-shadow cursor-pointer ${overdue ? 'border-red-300' : ''}`}>
         <CardContent className="p-3.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-1">
             <span className="font-semibold text-sm text-slate-800">{order.code}</span>
-            {overdue && <Badge variant="destructive" className="text-[10px]">逾期</Badge>}
+            <div className="flex gap-1">
+              {order.kind === 'sample' && <Badge className="text-[10px] bg-amber-500 hover:bg-amber-500">样</Badge>}
+              {overdue && <Badge variant="destructive" className="text-[10px]">逾期</Badge>}
+            </div>
           </div>
           <div className="text-sm text-slate-700 mt-1 truncate">{order.product}</div>
           <div className="text-xs text-slate-400 mt-0.5 truncate">{order.customer}</div>
@@ -40,7 +44,7 @@ function OrderCard({ order }: { order: Order }) {
           {!order.completed && def && (
             <div className="mt-2 flex items-center gap-1.5 text-xs text-blue-700 bg-blue-50 rounded px-2 py-1">
               <ArrowRight className="h-3 w-3" />
-              {def.name} · {def.ownerLabel}
+              {nodeTitle(node, def)} · {nodeOwnerLabel(node, def)}
               {node?.plannedDate && <span className="ml-auto text-slate-400">{fmtDate(node.plannedDate)}</span>}
             </div>
           )}

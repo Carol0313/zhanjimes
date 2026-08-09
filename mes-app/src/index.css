@@ -73,3 +73,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* 订单纸质存档打印：隐藏壳层，只打订单单 */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: white !important;
+  }
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .order-screen-content {
+    display: none !important;
+  }
+  .order-print-sheet {
+    display: block !important;
+  }
+}

@@ -23,7 +23,8 @@ model User {
 
 model Order {
   id            String         @id @default(cuid())
-  code          String         @unique // ZJ-2026-001
+  code          String         @unique // 大货 ZJ-2026-001 / 打样 ZY-2026-001
+  kind          String         @default("bulk") // bulk=大货 | sample=打样
   customer      String
   product       String
   quantity      Int
@@ -32,7 +33,8 @@ model Order {
   designStatus  String         @default("客户提供完整稿")
   saleAmount    Float          @default(0)
   unitPrice     Float          @default(0) // 单价（元/个），总价=saleAmount
-  specialReq    String         @default("") // 客户特殊要求
+  specialReq    String         @default("") // 客户特殊要求（兼容旧字段）
+  requirements  String         @default("") // 发起人写清的要求：全员看详情照着做
   deadline      String
   createdById   String         @default("")
   createdByName String         @default("")
@@ -42,11 +44,38 @@ model Order {
   knifeMoldFee  Float          @default(0)
   freight       Float          @default(0)
   freightPayer  String         @default("zhanji") // zhanji | customer
+  freightVendor String         @default("") // 物流商名称（对账用）
+  freightReconciledBillId String?
+  freightReconciledAt     String?
   pieceRate     Float          @default(0)
+  // 分环节成本：财务补单价/金额；厂长填用量与工时
+  greyboardUnitPrice Float?
+  laborHours         Float?    // 生产总工时（阿德）
+  glueQty            Float?
+  glueUnit           String    @default("桶")
+  glueAmount         Float?
+  cartonQty          Float?
+  cartonAmount       Float?
+  otherCostNote      String    @default("")
+  otherCostAmount    Float?
   nodes         OrderNode[]
   items         PurchaseItem[]
   files         FileRec[]
   products      OrderProduct[]
+  changes       OrderChange[]
+}
+
+/** 客户变更记录（只增不改） */
+model OrderChange {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  summary       String   // 变了什么
+  action        String   // notify | rewind
+  rewindToKey   String?  // action=rewind 时的目标环节 key
+  createdById   String
+  createdByName String
+  createdAt     DateTime @default(now())
 }
 
 // 订单产品明细（一张订单可多个产品，各自数量/单价/规格）
@@ -55,6 +84,8 @@ model OrderProduct {
   orderId   String
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   name      String
+  boxType   String  @default("") // 盒型，如天地盖、书型盒
+  sizeMm    String  @default("") // 尺寸 mm，如 120×80×40
   quantity  Float
   unit      String  @default("个")
   unitPrice Float   @default(0)
@@ -71,16 +102,28 @@ model OrderNode {
   completedAt  String?
   completedBy  String?
   remark       String?
+  // 发起人指定：事项名 + 责任人 + 说明
+  title        String?  // 自定义事项名（默认用流程节点名）
+  assigneeId   String?
+  assigneeName String?
+  instruction  String?  // 环节任务说明（与完成备注 remark 分开）
   returned     Boolean  @default(false)
   returnReason String?
   // 环节报数
   actualQty    Int?
   defectQty    Int?
   defectAction String? // 返工 | 报废 | 补做
+  // 开料（模切完成时：李连填用量/工时）
+  greyboardQty  Float?
+  greyboardUnit String? // 默认张
+  workMinutes   Int?    // 开料+模切用时（分钟）
   // 外协
   vendor       String?
   outsourceFee Float?
   expectReturn String?
+  // 对账标记
+  reconciledBillId String?
+  reconciledAt     String?
 }
 
 model PurchaseItem {
@@ -96,8 +139,12 @@ model PurchaseItem {
   expectedDate String  @default("")
   status       String  @default("pending") // pending | purchased | received
   inStock      Boolean @default(false) // 现货：厂内已有，无需采购
+  category     String  @default("material") // material | accessory | greyboard
   receivedAt   String?
   receivedBy   String?
+  // 对账标记
+  reconciledBillId String?
+  reconciledAt     String?
 }
 
 // 客户档案（仅老板可维护与查阅）
@@ -123,7 +170,7 @@ model PublicCost {
   supplies     Float  @default(0)
 }
 
-// 对账单
+// 对账单（旧：按月总额；新流程用 VendorBill）
 model Statement {
   id              String   @id @default(cuid())
   vendor          String
@@ -133,16 +180,60 @@ model Statement {
   createdAt       DateTime @default(now())
 }
 
-// 附件（回签照片、工艺完稿）
+// 供应商账单对账任务（可跨多月）
+model VendorBill {
+  id              String          @id @default(cuid())
+  vendorId        String?
+  vendorName      String
+  periodStart     String // YYYY-MM-DD
+  periodEnd       String
+  statementTotal  Float           @default(0) // 对方合计（可手填或 Σ 明细）
+  systemTotal     Float           @default(0) // 匹配后缓存的系统侧合计
+  matchedTotal    Float           @default(0)
+  status          String          @default("draft") // draft | matching | confirmed
+  source          String          @default("manual") // manual | paste | excel | ocr
+  note            String          @default("")
+  createdBy       String          @default("")
+  createdAt       DateTime        @default(now())
+  confirmedAt     DateTime?
+  confirmedBy     String?
+  lines           VendorBillLine[]
+}
+
+model VendorBillLine {
+  id              String     @id @default(cuid())
+  billId          String
+  bill            VendorBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  lineDate        String     @default("")
+  summary         String     @default("")
+  quantity        Float?
+  unitPrice       Float?
+  amount          Float      @default(0)
+  partnerRef      String     @default("")
+  orderCodeHint   String     @default("")
+  matchStatus     String     @default("unmatched") // unmatched | matched | suspected | accepted_theirs | accepted_ours | ignored | bound
+  matchConfidence Float      @default(0)
+  matchedKind     String? // outsource | purchase | freight
+  matchedId       String?
+  orderId         String?
+  orderCode       String     @default("")
+  resolveNote     String     @default("")
+  sortOrder       Int        @default(0)
+}
+
+// 附件（图片/视频：工艺、报工、回签等）
 model FileRec {
-  id         String   @id @default(cuid())
-  orderId    String
-  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  nodeKey    String?
-  kind       String // receipt | craft | other
-  path       String
-  uploadedBy String   @default("")
-  createdAt  DateTime @default(now())
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  nodeKey      String?
+  kind         String   @default("other") // receipt | craft | node | other
+  path         String   // 相对 uploads 目录，如 orders/xxx/yyy.jpg
+  name         String   @default("") // 原始文件名
+  mime         String   @default("")
+  size         Int      @default(0) // 字节
+  uploadedBy   String   @default("")
+  createdAt    DateTime @default(now())
 }
 
 // 操作留痕
@@ -170,11 +261,13 @@ model Notification {
 
 // 协作厂/供应商档案
 model Vendor {
-  id      String  @id @default(cuid())
-  name    String  @unique
-  type    String // printing | stamping | uv | knife | paper | logistics | other
-  contact String  @default("")
-  note    String  @default("")
+  id          String  @id @default(cuid())
+  name        String  @unique
+  type        String // printing | platemaking | stamping | uv | knife | paper | logistics | other
+  contact     String  @default("")
+  note        String  @default("")
+  aliases     String  @default("") // 逗号分隔别名，对账匹配用
+  paymentDays Int     @default(0) // 账期天数；0=不提醒
 }
 
 // 成就徽章（AI 模块）

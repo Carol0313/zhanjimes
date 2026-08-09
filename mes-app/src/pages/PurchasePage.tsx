@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarClock, PackageCheck, Plus, Truck } from 'lucide-react';
+import { CalendarClock, Camera, PackageCheck, Plus, Trash2, Truck } from 'lucide-react';
+import { toast } from 'sonner';
 import { useStore } from '@/store/AppContext';
 import { fmtDate, fmtMoney, isOverdue, PURCHASE_STATUS_NAME } from '@/types';
 import type { Order, PurchaseItem } from '@/types';
+import ReceiveOcrDialog from '@/components/ReceiveOcrDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,19 +24,21 @@ function todayStr(): string {
 
 export default function PurchasePage() {
   const {
-    user, orders, updatePurchaseItem, addPurchaseItem, receiveItem, vendors,
-    publicItems, addPublicItem, updatePublicItem, receivePublicItem,
+    user, orders, updatePurchaseItem, addPurchaseItem, deletePurchaseItem, receiveItem, vendors,
+    publicItems, addPublicItem, updatePublicItem, deletePublicItem, receivePublicItem,
   } = useStore();
   const [editTarget, setEditTarget] = useState<{ orderId: string | null; itemId: string } | null>(null);
   const [supplier, setSupplier] = useState('');
   const [supplierOther, setSupplierOther] = useState('');
   const [price, setPrice] = useState('');
   const [expected, setExpected] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
   // 新增采购订单
   const [addOpen, setAddOpen] = useState(false);
   const [addScope, setAddScope] = useState<'order' | 'public'>('order');
   const [addOrderId, setAddOrderId] = useState('');
   const [addForm, setAddForm] = useState({ material: '', spec: '', quantity: '', unit: '张', expectedDate: '', inStock: false });
+  const [ocrOpen, setOcrOpen] = useState(false);
 
   // order=null 表示公共材料（不归任何订单）
   const flat = useMemo(() => {
@@ -93,18 +97,34 @@ export default function PurchasePage() {
     setExpected(row?.item.expectedDate ?? '');
   };
 
-  const saveEdit = () => {
-    if (!editTarget) return;
-    const finalSupplier = supplier === '__other' ? supplierOther.trim() : supplier;
+  const saveEdit = async () => {
+    if (!editTarget || savingEdit) return;
+    const finalSupplier = (supplier === '__other' ? supplierOther : supplier).trim();
+    if (!finalSupplier) {
+      toast.error('请选择或填写供应商');
+      return;
+    }
+    if (!expected) {
+      toast.error('请填写约定到货日期');
+      return;
+    }
     const patch = {
       supplier: finalSupplier,
       price: Number(price) || 0,
       expectedDate: expected,
-      status: finalSupplier ? 'purchased' : 'pending',
+      status: 'purchased' as const,
     };
-    if (editTarget.orderId) updatePurchaseItem(editTarget.orderId, editTarget.itemId, patch);
-    else updatePublicItem(editTarget.itemId, patch);
-    setEditTarget(null);
+    setSavingEdit(true);
+    try {
+      if (editTarget.orderId) await updatePurchaseItem(editTarget.orderId, editTarget.itemId, patch);
+      else await updatePublicItem(editTarget.itemId, patch);
+      toast.success('采购信息已保存');
+      setEditTarget(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : '保存失败');
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleReceive = (orderId: string | null, itemId: string) => {
@@ -116,16 +136,25 @@ export default function PurchasePage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">采购与收料</h2>
+          <h2 className="text-xl font-bold text-slate-800">{isWarehouse && !isPurchase ? '收料' : '采购与收料'}</h2>
           <p className="text-sm text-slate-500 mt-1">
-            采购负责人登记供应商、单价与约定到货日期；仓管按收料看板知道"哪天该收哪个料、对应哪张订单"。
+            {isWarehouse
+              ? '对着送货单拍一张，系统认字，你点确认就收完了。'
+              : '采购登记供应商与到货日；仓管用拍照收货。'}
           </p>
         </div>
-        {isPurchase && (
-          <Button className="shrink-0" onClick={() => setAddOpen(true)}>
-            <Plus className="h-4 w-4 mr-1.5" /> 新增采购订单
-          </Button>
-        )}
+        <div className="flex gap-2 shrink-0 flex-wrap">
+          {isWarehouse && (
+            <Button className="h-11 bg-emerald-600 hover:bg-emerald-700" onClick={() => setOcrOpen(true)}>
+              <Camera className="h-4 w-4 mr-1.5" /> 拍照收货
+            </Button>
+          )}
+          {isPurchase && (
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4 mr-1.5" /> 新增采购订单
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs defaultValue={isPurchase ? 'purchase' : 'receive'}>
@@ -180,9 +209,31 @@ export default function PurchasePage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {isPurchase && item.status !== 'received' && (
-                            <Button size="sm" variant="outline" onClick={() => openEdit(order ? order.id : null, item.id)}>登记采购</Button>
-                          )}
+                          <div className="flex items-center gap-1 justify-end">
+                            {isPurchase && item.status !== 'received' && (
+                              <Button size="sm" variant="outline" onClick={() => openEdit(order ? order.id : null, item.id)}>登记采购</Button>
+                            )}
+                            {user.role === 'admin' && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                title="删除"
+                                onClick={async () => {
+                                  if (!confirm(`确定删除采购项「${item.material}」？`)) return;
+                                  try {
+                                    if (order) await deletePurchaseItem(order.id, item.id);
+                                    else await deletePublicItem(item.id);
+                                    toast.success('已删除');
+                                  } catch (e) {
+                                    toast.error(e instanceof Error ? e.message : '删除失败');
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 text-red-400" />
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -195,6 +246,23 @@ export default function PurchasePage() {
 
         {/* 收料看板 */}
         <TabsContent value="receive">
+          {isWarehouse && (
+            <button
+              type="button"
+              onClick={() => setOcrOpen(true)}
+              className="w-full mb-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-5 py-6 text-left active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-4">
+                <div className="rounded-2xl bg-emerald-600 p-4 text-white">
+                  <Camera className="h-8 w-8" />
+                </div>
+                <div>
+                  <div className="text-xl font-bold text-emerald-900">拍照收货</div>
+                  <div className="text-base text-emerald-800/80 mt-1">拍送货单 → 自动认字 → 点确认</div>
+                </div>
+              </div>
+            </button>
+          )}
           {receivingGroups.length === 0 && (
             <Card><CardContent className="py-10 text-center text-slate-400">所有材料均已收货</CardContent></Card>
           )}
@@ -374,11 +442,19 @@ export default function PurchasePage() {
             <p className="text-xs text-slate-400">保存后状态变为「已下单」，仓管的收料看板将按约定日期展示该材料。</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditTarget(null)}>取消</Button>
-            <Button onClick={saveEdit}>保存</Button>
+            <Button variant="outline" disabled={savingEdit} onClick={() => setEditTarget(null)}>取消</Button>
+            <Button disabled={savingEdit} onClick={() => void saveEdit()}>
+              {savingEdit ? '保存中…' : '保存'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ReceiveOcrDialog
+        open={ocrOpen}
+        onOpenChange={setOcrOpen}
+        pending={flat.filter((r) => r.item.status !== 'received')}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { Customer, Order, OrderNode, PublicCostMonth, PurchaseItem, Stateme
 import { api, setToken, getToken, ApiError } from '@/api/client';
 
 export interface NewOrderInput {
+  kind?: Order['kind'];
   customer: string;
   product: string;
   quantity: number;
@@ -13,12 +14,13 @@ export interface NewOrderInput {
   saleAmount: number;
   unitPrice?: number;
   specialReq?: string;
+  requirements?: string;
   deadline: string;
   knifeMoldFee: number;
   freight: number;
   freightPayer: Order['freightPayer'];
   pieceRate: number;
-  products?: { name: string; quantity: number; unit: string; unitPrice: number; specs?: string }[];
+  products?: { name: string; boxType?: string; sizeMm?: string; quantity: number; unit: string; unitPrice: number; specs?: string }[];
   materials: { material: string; spec: string; quantity: number; unit: string; inStock?: boolean }[];
 }
 
@@ -30,6 +32,9 @@ export interface CompletePayload {
   vendor?: string;
   outsourceFee?: number;
   expectReturn?: string;
+  greyboardQty?: number;
+  greyboardUnit?: string;
+  workMinutes?: number;
 }
 
 export interface AccountOption {
@@ -55,21 +60,68 @@ interface Store {
   logout: () => void;
   refresh: () => Promise<void>;
   createOrder: (input: NewOrderInput) => Promise<Order>;
+  deleteOrder: (orderId: string) => Promise<void>;
+  updateOrderCosts: (orderId: string, patch: {
+    knifeMoldFee?: number;
+    freight?: number;
+    freightPayer?: Order['freightPayer'];
+    freightVendor?: string;
+    pieceRate?: number;
+    saleAmount?: number;
+    unitPrice?: number;
+    greyboardUnitPrice?: number;
+    glueAmount?: number;
+    cartonAmount?: number;
+    otherCostAmount?: number;
+  }) => Promise<void>;
+  updateFactoryCost: (orderId: string, patch: {
+    laborHours?: number;
+    glueQty?: number;
+    glueUnit?: string;
+    cartonQty?: number;
+    otherCostNote?: string;
+    greyboardUnitPrice?: number;
+    glueAmount?: number;
+    cartonAmount?: number;
+    otherCostAmount?: number;
+  }) => Promise<void>;
+  assignOrderNodes: (orderId: string, nodes: {
+    key: string;
+    title?: string | null;
+    assigneeId?: string | null;
+    assigneeName?: string | null;
+    plannedDate?: string;
+    instruction?: string;
+  }[]) => Promise<void>;
   completeNode: (orderId: string, payload: CompletePayload) => Promise<void>;
   skipNode: (orderId: string) => Promise<void>;
   returnNode: (orderId: string, targetKey: string, reason: string) => Promise<void>;
+  createOrderChange: (orderId: string, input: {
+    summary: string;
+    action: 'notify' | 'rewind';
+    rewindToKey?: string;
+    appendRequirements?: boolean;
+    deadline?: string;
+    product?: { name: string; quantity: number; unit?: string; boxType?: string; sizeMm?: string };
+    material?: { material: string; quantity: number; unit?: string; spec?: string; expectedDate?: string };
+  }) => Promise<void>;
   updatePurchaseItem: (orderId: string, itemId: string, patch: Partial<PurchaseItem>) => Promise<void>;
-  addPurchaseItem: (orderId: string, input: { material: string; spec?: string; quantity: number; unit: string; expectedDate?: string; inStock?: boolean }) => Promise<void>;
+  addPurchaseItem: (orderId: string, input: { material: string; spec?: string; quantity: number; unit: string; expectedDate?: string; inStock?: boolean; category?: string }) => Promise<void>;
+  deletePurchaseItem: (orderId: string, itemId: string) => Promise<void>;
   receiveItem: (orderId: string, itemId: string) => Promise<void>;
+  uploadOrderFiles: (orderId: string, files: File[], opts?: { nodeKey?: string; kind?: string }) => Promise<void>;
+  deleteOrderFile: (orderId: string, fileId: string) => Promise<void>;
   savePublicCost: (record: PublicCostMonth) => Promise<void>;
+  deletePublicCost: (month: string) => Promise<void>;
   addStatement: (stmt: Omit<Statement, 'id'>) => Promise<void>;
   deleteStatement: (id: string) => Promise<void>;
   refreshAccounts: () => Promise<void>;
-  createVendor: (input: { name: string; type: string; contact?: string; note?: string }) => Promise<void>;
-  updateVendor: (id: string, patch: { name?: string; type?: string; contact?: string; note?: string }) => Promise<void>;
+  createVendor: (input: { name: string; type: string; contact?: string; note?: string; aliases?: string; paymentDays?: number }) => Promise<void>;
+  updateVendor: (id: string, patch: { name?: string; type?: string; contact?: string; note?: string; aliases?: string; paymentDays?: number }) => Promise<void>;
   deleteVendor: (id: string) => Promise<void>;
   addPublicItem: (input: { material: string; spec?: string; quantity: number; unit: string; expectedDate?: string; inStock?: boolean }) => Promise<void>;
   updatePublicItem: (itemId: string, patch: { supplier?: string; price?: number; expectedDate?: string; status?: string }) => Promise<void>;
+  deletePublicItem: (itemId: string) => Promise<void>;
   receivePublicItem: (itemId: string) => Promise<void>;
   createCustomer: (input: { name: string; contact?: string; phone?: string; address?: string; invoiceInfo?: string; note?: string }) => Promise<void>;
   updateCustomer: (id: string, patch: { name?: string; contact?: string; phone?: string; address?: string; invoiceInfo?: string; note?: string }) => Promise<void>;
@@ -199,6 +251,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return order;
   }, []);
 
+  const deleteOrder = useCallback(
+    (orderId: string) =>
+      run(async () => {
+        await api.deleteOrder(orderId);
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      }),
+    [run],
+  );
+
+  const updateOrderCosts = useCallback(
+    (orderId: string, patch: {
+      knifeMoldFee?: number;
+      freight?: number;
+      freightPayer?: Order['freightPayer'];
+      freightVendor?: string;
+      pieceRate?: number;
+      saleAmount?: number;
+      unitPrice?: number;
+      greyboardUnitPrice?: number;
+      glueAmount?: number;
+      cartonAmount?: number;
+      otherCostAmount?: number;
+    }) => run(async () => replaceOrder(await api.updateOrderCosts(orderId, patch))),
+    [run, replaceOrder],
+  );
+
+  const updateFactoryCost = useCallback(
+    (orderId: string, patch: {
+      laborHours?: number;
+      glueQty?: number;
+      glueUnit?: string;
+      cartonQty?: number;
+      otherCostNote?: string;
+      greyboardUnitPrice?: number;
+      glueAmount?: number;
+      cartonAmount?: number;
+      otherCostAmount?: number;
+    }) => run(async () => replaceOrder(await api.updateFactoryCost(orderId, patch))),
+    [run, replaceOrder],
+  );
+
+  const assignOrderNodes = useCallback(
+    (orderId: string, nodes: {
+      key: string;
+      title?: string | null;
+      assigneeId?: string | null;
+      assigneeName?: string | null;
+      plannedDate?: string;
+      instruction?: string;
+    }[]) => run(async () => replaceOrder(await api.assignOrderNodes(orderId, nodes))),
+    [run, replaceOrder],
+  );
+
   const completeNode = useCallback(
     (orderId: string, payload: CompletePayload) =>
       run(async () => replaceOrder(await api.completeNode(orderId, payload))),
@@ -216,13 +321,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [run, replaceOrder],
   );
 
+  const createOrderChange = useCallback(
+    (orderId: string, input: {
+      summary: string;
+      action: 'notify' | 'rewind';
+      rewindToKey?: string;
+      appendRequirements?: boolean;
+      deadline?: string;
+      product?: { name: string; quantity: number; unit?: string; boxType?: string; sizeMm?: string };
+      material?: { material: string; quantity: number; unit?: string; spec?: string; expectedDate?: string };
+    }) => run(async () => replaceOrder(await api.createOrderChange(orderId, input))),
+    [run, replaceOrder],
+  );
+
   const updatePurchaseItem = useCallback(
     (orderId: string, itemId: string, patch: Partial<PurchaseItem>) =>
       run(async () => {
-        await api.updatePurchaseItem(orderId, itemId, patch);
-        if (user) await loadData(user);
+        const r = await api.updatePurchaseItem(orderId, itemId, patch);
+        if (r.order) replaceOrder(r.order);
+        else if (user) await loadData(user);
       }),
-    [run, user, loadData],
+    [run, user, loadData, replaceOrder],
   );
 
   const receiveItem = useCallback(
@@ -234,9 +353,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [run, user, loadData],
   );
 
+  const uploadOrderFiles = useCallback(
+    (orderId: string, files: File[], opts?: { nodeKey?: string; kind?: string }) =>
+      run(async () => {
+        const r = await api.uploadOrderFiles(orderId, files, opts);
+        replaceOrder(r.order);
+      }),
+    [run, replaceOrder],
+  );
+
+  const deleteOrderFile = useCallback(
+    (orderId: string, fileId: string) =>
+      run(async () => replaceOrder(await api.deleteOrderFile(orderId, fileId))),
+    [run, replaceOrder],
+  );
+
   const addPurchaseItem = useCallback(
     (orderId: string, input: { material: string; spec?: string; quantity: number; unit: string; expectedDate?: string; inStock?: boolean }) =>
       run(async () => replaceOrder(await api.addPurchaseItem(orderId, input))),
+    [run, replaceOrder],
+  );
+
+  const deletePurchaseItem = useCallback(
+    (orderId: string, itemId: string) =>
+      run(async () => replaceOrder(await api.deletePurchaseItem(orderId, itemId))),
     [run, replaceOrder],
   );
 
@@ -246,6 +386,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await api.savePublicCost(record);
         const r = await api.publicCosts();
         setPublicCosts(r.publicCosts);
+      }),
+    [run],
+  );
+
+  const deletePublicCost = useCallback(
+    (month: string) =>
+      run(async () => {
+        await api.deletePublicCost(month);
+        setPublicCosts((prev) => prev.filter((p) => p.month !== month));
       }),
     [run],
   );
@@ -314,6 +463,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [run, reloadPublicItems],
   );
 
+  const deletePublicItem = useCallback(
+    (itemId: string) =>
+      run(async () => { await api.deletePublicItem(itemId); await reloadPublicItems(); }),
+    [run, reloadPublicItems],
+  );
+
   const receivePublicItem = useCallback(
     (itemId: string) =>
       run(async () => { await api.receivePublicItem(itemId); await reloadPublicItems(); }),
@@ -346,17 +501,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       users, accounts, user, orders, publicCosts, statements, vendors, customers, publicItems, loading, error,
-      login, logout, refresh, createOrder, completeNode, skipNode, returnNode,
-      updatePurchaseItem, addPurchaseItem, receiveItem, savePublicCost, addStatement, deleteStatement,
+      login, logout, refresh, createOrder, deleteOrder, updateOrderCosts, updateFactoryCost, assignOrderNodes, completeNode, skipNode, returnNode,
+      createOrderChange,
+      updatePurchaseItem, addPurchaseItem, deletePurchaseItem, receiveItem, uploadOrderFiles, deleteOrderFile,
+      savePublicCost, deletePublicCost, addStatement, deleteStatement,
       refreshAccounts, createVendor, updateVendor, deleteVendor,
-      addPublicItem, updatePublicItem, receivePublicItem,
+      addPublicItem, updatePublicItem, deletePublicItem, receivePublicItem,
       createCustomer, updateCustomer, deleteCustomer,
     }),
     [users, accounts, user, orders, publicCosts, statements, vendors, customers, publicItems, loading, error,
-     login, logout, refresh, createOrder, completeNode, skipNode, returnNode,
-     updatePurchaseItem, addPurchaseItem, receiveItem, savePublicCost, addStatement, deleteStatement,
+     login, logout, refresh, createOrder, deleteOrder, updateOrderCosts, updateFactoryCost, assignOrderNodes, completeNode, skipNode, returnNode,
+     createOrderChange,
+     updatePurchaseItem, addPurchaseItem, deletePurchaseItem, receiveItem, uploadOrderFiles, deleteOrderFile,
+     savePublicCost, deletePublicCost, addStatement, deleteStatement,
      refreshAccounts, createVendor, updateVendor, deleteVendor,
-     addPublicItem, updatePublicItem, receivePublicItem,
+     addPublicItem, updatePublicItem, deletePublicItem, receivePublicItem,
      createCustomer, updateCustomer, deleteCustomer],
   );
 

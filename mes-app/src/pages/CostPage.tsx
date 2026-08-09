@@ -1,49 +1,36 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { AlertTriangle, EyeOff, Plus, Trash2, Wallet } from 'lucide-react';
+import { EyeOff, Plus, Trash2, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
 import { useStore } from '@/store/AppContext';
+import type { Order } from '@/types';
 import {
   canSeeProfit, canSeeSaleAmount, fmtMoney, orderCosts, publicCostTotal,
 } from '@/types';
+import OrderCostSheet from '@/components/OrderCostSheet';
+import ReconcileWorkbench from '@/components/ReconcileWorkbench';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function CostPage() {
-  const { user, orders, publicCosts, statements, savePublicCost, addStatement, deleteStatement } = useStore();
+  const { user, orders, publicCosts, savePublicCost, deleteOrder, deletePublicCost } = useStore();
   const [pubOpen, setPubOpen] = useState(false);
   const [pubForm, setPubForm] = useState({ month: '', rent: '', utilities: '', depreciation: '', salaries: '', supplies: '' });
-  const [stmtOpen, setStmtOpen] = useState(false);
-  const [stmtForm, setStmtForm] = useState({ vendor: '', month: '', amount: '' });
+  const [sheetOrder, setSheetOrder] = useState<Order | null>(null);
 
   const orderRows = useMemo(() => orders.map((o) => ({ order: o, costs: orderCosts(o) })), [orders]);
-
-  // 外协费用按 协作厂+月份 汇总（系统记录）
-  const outsourceGroups = useMemo(() => {
-    const map = new Map<string, { vendor: string; month: string; system: number; refs: string[] }>();
-    orders.forEach((o) => {
-      o.nodes.forEach((n) => {
-        if (!n.vendor || !n.outsourceFee) return;
-        const month = (n.completedAt ?? n.plannedDate ?? '').slice(0, 7) || '未定';
-        const key = `${n.vendor}|${month}`;
-        const g = map.get(key) ?? { vendor: n.vendor, month, system: 0, refs: [] };
-        g.system += n.outsourceFee;
-        g.refs.push(o.code);
-        map.set(key, g);
-      });
-    });
-    return [...map.values()].sort((a, b) => a.month.localeCompare(b.month));
-  }, [orders]);
 
   if (!user) return null;
   const showSale = canSeeSaleAmount(user);
   const showProfit = canSeeProfit(user);
   const canEdit = ['admin', 'finance'].includes(user.role);
+  const isBoss = user.role === 'admin';
 
   // 公共成本分摊预览：按订单金额（产值）占比分摊到当月订单
   const allocPreview = (month: string, total: number) => {
@@ -59,11 +46,11 @@ export default function CostPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-6xl">
+    <div className="space-y-5 max-w-7xl">
       <div>
         <h2 className="text-xl font-bold text-slate-800">成本管理</h2>
         <p className="text-sm text-slate-500 mt-1">
-          专属成本五项自动归集（纸张/外协/刀模/运费/计件工资）+ 公共成本按产值占比分摊 + 对账单核对。
+          订单成本卡 · 公共成本分摊 · 供应商自动对账（印刷/纸张/物流）。
           {!showProfit && <span className="text-slate-400">（毛利仅老板可见）</span>}
         </p>
       </div>
@@ -86,30 +73,59 @@ export default function CostPage() {
                     <TableHead>纸张</TableHead><TableHead>外协</TableHead><TableHead>刀模</TableHead>
                     <TableHead>运费</TableHead><TableHead>计件工资</TableHead><TableHead>成本合计</TableHead>
                     <TableHead>毛利</TableHead><TableHead>状态</TableHead>
+                    {isBoss && <TableHead className="w-12"></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {orderRows.map(({ order, costs }) => {
-                    const profit = (order.saleAmount ?? 0) - costs.total;
+                  {orderRows.map(({ order }) => {
+                    const live = orders.find((o) => o.id === order.id) ?? order;
+                    const liveCosts = orderCosts(live);
+                    const liveProfit = (live.saleAmount ?? 0) - liveCosts.total;
                     return (
-                      <TableRow key={order.id}>
-                        <TableCell><Link to={`/orders/${order.id}`} className="text-blue-600 hover:underline font-medium">{order.code}</Link></TableCell>
-                        <TableCell className="max-w-[150px] truncate">{order.product}</TableCell>
-                        <TableCell>{showSale && order.saleAmount != null ? fmtMoney(order.saleAmount) : '***'}</TableCell>
-                        <TableCell>{fmtMoney(costs.paper)}</TableCell>
-                        <TableCell>{fmtMoney(costs.outsource)}</TableCell>
-                        <TableCell>{fmtMoney(costs.knifeMold)}</TableCell>
-                        <TableCell>{fmtMoney(costs.freight)}</TableCell>
-                        <TableCell>{fmtMoney(costs.pieceWage)}</TableCell>
-                        <TableCell className="font-medium">{fmtMoney(costs.total)}</TableCell>
-                        <TableCell className={profit >= 0 ? 'text-emerald-600 font-medium' : 'text-red-600 font-medium'}>
-                          {showProfit ? fmtMoney(profit) : <span className="text-slate-400"><EyeOff className="h-3.5 w-3.5 inline" /></span>}
+                      <TableRow key={order.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setSheetOrder(live)}>
+                        <TableCell>
+                          <button type="button" className="text-blue-600 hover:underline font-medium text-left" onClick={(e) => { e.stopPropagation(); setSheetOrder(live); }}>
+                            {live.code}
+                          </button>
+                        </TableCell>
+                        <TableCell className="max-w-[150px] truncate">{live.product}</TableCell>
+                        <TableCell>{showSale && live.saleAmount != null ? fmtMoney(live.saleAmount) : '***'}</TableCell>
+                        <TableCell>{fmtMoney(liveCosts.paper)}</TableCell>
+                        <TableCell>{fmtMoney(liveCosts.outsource)}</TableCell>
+                        <TableCell>{fmtMoney(liveCosts.knifeMold)}</TableCell>
+                        <TableCell>{fmtMoney(liveCosts.freight)}</TableCell>
+                        <TableCell>{fmtMoney(liveCosts.pieceWage)}</TableCell>
+                        <TableCell className="font-medium">{fmtMoney(liveCosts.total)}</TableCell>
+                        <TableCell className={liveProfit >= 0 ? 'text-emerald-600 font-medium' : 'text-red-600 font-medium'}>
+                          {showProfit ? fmtMoney(liveProfit) : <span className="text-slate-400"><EyeOff className="h-3.5 w-3.5 inline" /></span>}
                         </TableCell>
                         <TableCell>
-                          {order.completed
+                          {live.completed
                             ? <Badge className="bg-emerald-600 hover:bg-emerald-600">已完结</Badge>
                             : <Badge variant="secondary">进行中</Badge>}
                         </TableCell>
+                        {isBoss && (
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title="删除订单"
+                              onClick={async () => {
+                                if (!confirm(`确定删除订单 ${live.code}？`)) return;
+                                try {
+                                  await deleteOrder(live.id);
+                                  if (sheetOrder?.id === live.id) setSheetOrder(null);
+                                  toast.success('已删除');
+                                } catch (e) {
+                                  toast.error(e instanceof Error ? e.message : '删除失败');
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-400" />
+                            </Button>
+                          </TableCell>
+                        )}
                       </TableRow>
                     );
                   })}
@@ -131,9 +147,30 @@ export default function CostPage() {
             return (
               <Card key={pc.month}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-3">
-                    <Wallet className="h-4 w-4 text-slate-500" /> {pc.month} 公共成本
-                    <Badge variant="secondary">合计 {fmtMoney(total)}</Badge>
+                  <CardTitle className="text-base flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-3">
+                      <Wallet className="h-4 w-4 text-slate-500" /> {pc.month} 公共成本
+                      <Badge variant="secondary">合计 {fmtMoney(total)}</Badge>
+                    </span>
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-500"
+                        onClick={async () => {
+                          if (!confirm(`确定删除 ${pc.month} 公共成本？`)) return;
+                          try {
+                            await deletePublicCost(pc.month);
+                            toast.success('已删除');
+                          } catch (e) {
+                            toast.error(e instanceof Error ? e.message : '删除失败');
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" /> 删除
+                      </Button>
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -167,53 +204,7 @@ export default function CostPage() {
 
         {/* ============ 对账 ============ */}
         <TabsContent value="reconcile" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-slate-500">外协/物流对账单金额 vs 系统记录，有出入自动标红。</p>
-            {canEdit && <Button onClick={() => setStmtOpen(true)}><Plus className="h-4 w-4 mr-1.5" /> 录入对账单</Button>}
-          </div>
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>协作厂</TableHead><TableHead>月份</TableHead><TableHead>系统记录</TableHead>
-                    <TableHead>对账单金额</TableHead><TableHead>差异</TableHead><TableHead>涉及订单</TableHead><TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {outsourceGroups.map((g) => {
-                    const stmt = statements.find((s) => s.vendor === g.vendor && s.month === g.month);
-                    const diff = stmt ? stmt.statementAmount - g.system : null;
-                    return (
-                      <TableRow key={`${g.vendor}-${g.month}`} className={diff !== null && diff !== 0 ? 'bg-red-50' : ''}>
-                        <TableCell className="font-medium">{g.vendor}</TableCell>
-                        <TableCell>{g.month}</TableCell>
-                        <TableCell>{fmtMoney(g.system)}</TableCell>
-                        <TableCell>{stmt ? fmtMoney(stmt.statementAmount) : <span className="text-slate-400">未录入</span>}</TableCell>
-                        <TableCell>
-                          {diff === null ? <span className="text-slate-400">—</span>
-                            : diff === 0 ? <Badge className="bg-emerald-600 hover:bg-emerald-600">一致</Badge>
-                            : <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> {diff > 0 ? '+' : ''}{fmtMoney(diff).replace('¥', '¥')}</Badge>}
-                        </TableCell>
-                        <TableCell className="text-xs text-slate-500">{g.refs.join('、')}</TableCell>
-                        <TableCell>
-                          {stmt && canEdit && (
-                            <Button variant="ghost" size="icon" onClick={() => deleteStatement(stmt.id)}>
-                              <Trash2 className="h-4 w-4 text-slate-400" />
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {outsourceGroups.length === 0 && (
-                    <TableRow><TableCell colSpan={7} className="text-center text-slate-400 py-8">暂无外协费用记录</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-          <p className="text-xs text-slate-400">提示：跨越物流账单可按同样方式核对——录入对账单时供应商填「跨越物流」即可（发货运费功能随发货环节记录）。</p>
+          <ReconcileWorkbench />
         </TabsContent>
       </Tabs>
 
@@ -251,34 +242,22 @@ export default function CostPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 录入对账单 */}
-      <Dialog open={stmtOpen} onOpenChange={setStmtOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>录入对账单</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>协作厂 / 物流</Label>
-              <Input className="mt-1" value={stmtForm.vendor} onChange={(e) => setStmtForm({ ...stmtForm, vendor: e.target.value })} placeholder="如：宏图印刷厂 / 跨越物流" />
-            </div>
-            <div>
-              <Label>账单月份</Label>
-              <Input type="month" className="mt-1" value={stmtForm.month} onChange={(e) => setStmtForm({ ...stmtForm, month: e.target.value })} />
-            </div>
-            <div>
-              <Label>对账单金额（元）</Label>
-              <Input type="number" className="mt-1" value={stmtForm.amount} onChange={(e) => setStmtForm({ ...stmtForm, amount: e.target.value })} />
-            </div>
+      {/* 单订单成本明细抽屉 */}
+      <Sheet open={!!sheetOrder} onOpenChange={(open) => { if (!open) setSheetOrder(null); }}>
+        <SheetContent className="w-full sm:max-w-4xl lg:max-w-5xl overflow-y-auto p-6">
+          <SheetHeader className="px-0">
+            <SheetTitle>订单成本明细</SheetTitle>
+          </SheetHeader>
+          <div className="mt-4 min-w-0">
+            {sheetOrder && user && (
+              <OrderCostSheet
+                order={orders.find((o) => o.id === sheetOrder.id) ?? sheetOrder}
+                user={user}
+              />
+            )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setStmtOpen(false)}>取消</Button>
-            <Button disabled={!stmtForm.vendor.trim() || !stmtForm.month || !stmtForm.amount} onClick={() => {
-              addStatement({ vendor: stmtForm.vendor.trim(), month: stmtForm.month, statementAmount: Number(stmtForm.amount) });
-              setStmtOpen(false);
-              setStmtForm({ vendor: '', month: '', amount: '' });
-            }}>保存</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

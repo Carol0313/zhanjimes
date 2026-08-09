@@ -3,23 +3,44 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
 import orderRoutes from './routes/orders.js';
 import aiRoutes from './routes/ai.js';
 import costRoutes from './routes/costs.js';
 import vendorRoutes from './routes/vendors.js';
 import customerRoutes from './routes/customers.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
+fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
+
 const prisma = new PrismaClient();
-const app = Fastify({ logger: true });
+const app = Fastify({ logger: true, bodyLimit: 55 * 1024 * 1024 });
 
 const JWT_SECRET = process.env.JWT_SECRET || 'zhanji-dev-secret-change-in-production';
 const PORT = Number(process.env.PORT || 8300);
 
 await app.register(cors, { origin: true });
 await app.register(jwt, { secret: JWT_SECRET });
+await app.register(multipart, {
+  limits: {
+    files: 5,
+    fileSize: 10 * 1024 * 1024, // 单文件 10MB
+  },
+});
+await app.register(fastifyStatic, {
+  root: UPLOAD_ROOT,
+  prefix: '/uploads/',
+  decorateReply: false,
+});
 app.decorate('prisma', prisma);
+app.decorate('uploadRoot', UPLOAD_ROOT);
 
 // 认证装饰器：请求必须带有效 token
 app.decorate('authenticate', async (request, reply) => {

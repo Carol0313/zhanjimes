@@ -12,14 +12,15 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 const NAV = [
-  { to: '/', label: '我的待办', icon: ClipboardList, roles: null },
-  { to: '/board', label: '订单看板', icon: LayoutGrid, roles: null },
-  { to: '/orders', label: '订单管理', icon: ScrollText, roles: null },
-  { to: '/purchase', label: '采购与收料', icon: Package, roles: ['admin', 'warehouse', 'director', 'finance'] },
-  { to: '/cost', label: '成本管理', icon: Wallet, roles: ['admin', 'finance', 'director'] },
-  { to: '/vendors', label: '供应商管理', icon: Truck, roles: ['admin'] },
-  { to: '/customers', label: '客户信息', icon: Building2, roles: ['admin'] },
-  { to: '/roles', label: '用户与权限', icon: ShieldCheck, roles: ['admin'] },
+  { to: '/', label: '今天要做的', icon: ClipboardList, roles: null },
+  // 看板信息多，主要给老板/厂长；车间岗位手机上少一个入口更清爽
+  { to: '/board', label: '订单看板', icon: LayoutGrid, roles: ['admin', 'director', 'finance'] },
+  { to: '/orders', label: '全部订单', icon: ScrollText, roles: null },
+  { to: '/purchase', label: '收料', icon: Package, roles: ['admin', 'warehouse', 'director', 'finance'] },
+  { to: '/cost', label: '成本', icon: Wallet, roles: ['admin', 'finance', 'director'] },
+  { to: '/vendors', label: '供应商', icon: Truck, roles: ['admin'] },
+  { to: '/customers', label: '客户', icon: Building2, roles: ['admin'] },
+  { to: '/roles', label: '账号', icon: ShieldCheck, roles: ['admin'] },
 ] as const;
 
 export default function Layout() {
@@ -32,8 +33,8 @@ export default function Layout() {
   const navItems = NAV.filter((n) => !n.roles || (n.roles as readonly string[]).includes(user.role));
 
   const navLinkClass = (isActive: boolean) =>
-    `flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm transition-colors ${
-      isActive ? 'bg-blue-600 text-white font-medium' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+    `flex items-center gap-3 rounded-lg px-3 py-3.5 text-base transition-colors ${
+      isActive ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
     }`;
 
   const navBlock = (onNavigate?: () => void) => (
@@ -77,8 +78,8 @@ export default function Layout() {
     <div className="flex items-center gap-2.5 px-5 py-5">
       <img src="/logo.png" alt="展吉" className="h-9 w-auto brightness-200" />
       <div>
-        <div className="text-sm font-bold text-white leading-tight">展吉包装 MES</div>
-        <div className="text-[11px] text-slate-400">生产协同系统</div>
+        <div className="text-base font-bold text-white leading-tight">展吉包装</div>
+        <div className="text-xs text-slate-400">车间帮手</div>
       </div>
     </div>
   );
@@ -112,22 +113,21 @@ export default function Layout() {
                 {userBlock}
               </SheetContent>
             </Sheet>
-            <span className="text-sm font-semibold text-slate-700">{currentNav?.label ?? '展吉MES'}</span>
+            <span className="text-base font-bold text-slate-800">{currentNav?.label ?? '展吉'}</span>
           </div>
 
           <div className="hidden md:block text-sm text-slate-500">
-            进行中订单 <span className="font-semibold text-blue-600">{activeCount}</span> 张 ·
-            当前身份 <span className="font-semibold text-slate-700">{user.name}</span>
+            进行中 <span className="font-semibold text-blue-600">{activeCount}</span> 张 ·
+            <span className="font-semibold text-slate-700">{user.name}</span>
           </div>
           <div className="hidden md:flex items-center gap-3 text-xs text-slate-400">
-            <span>数据按角色隔离 · 操作全程留痕</span>
             <NotificationBell />
           </div>
 
-          {/* 移动端右上角：通知 + 身份 */}
-          <div className="flex items-center gap-1 md:hidden">
+          {/* 移动端右上角：身份大一点，好认是谁 */}
+          <div className="flex items-center gap-2 md:hidden">
             <NotificationBell />
-            <Badge variant="secondary" className="text-[11px]">{user.name}</Badge>
+            <Badge variant="secondary" className="text-sm px-2.5 py-1">{user.name}</Badge>
           </div>
         </header>
         <div className="p-4 md:p-6">

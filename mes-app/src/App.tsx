@@ -18,6 +18,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     return this.props.children;
   }
 }
+import { Toaster } from 'sonner';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import TodoPage from '@/pages/TodoPage';
@@ -57,6 +58,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Toaster richColors position="top-center" />
       </ErrorBoundary>
     </StoreProvider>
   );

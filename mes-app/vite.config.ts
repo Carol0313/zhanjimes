@@ -59,9 +59,14 @@ export default defineConfig({
     }),
   ],
   server: {
-    port: 3000,
+    port: 7100,
+    strictPort: true,
     proxy: {
       '/api': {
+        target: 'http://localhost:8300',
+        changeOrigin: true,
+      },
+      '/uploads': {
         target: 'http://localhost:8300',
         changeOrigin: true,
       },

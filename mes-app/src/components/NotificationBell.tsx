@@ -37,7 +37,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), 30000); // 30 秒轮询
+    const timer = setInterval(() => void load(), 12000); // 12 秒轮询，岗位及时收到提醒
     return () => clearInterval(timer);
   }, [load]);
 
@@ -79,18 +79,18 @@ export default function NotificationBell() {
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-80 sm:w-96 rounded-lg border bg-white shadow-xl">
-          <div className="flex items-center justify-between border-b px-4 py-2.5">
-            <span className="text-sm font-semibold text-slate-700">通知中心{unread > 0 ? `（${unread} 条未读）` : ''}</span>
+        <div className="absolute right-0 top-11 z-50 w-[min(100vw-2rem,22rem)] sm:w-96 rounded-lg border bg-white shadow-xl">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <span className="text-base font-semibold text-slate-700">提醒{unread > 0 ? `（${unread}）` : ''}</span>
             {unread > 0 && (
-              <button className="text-xs text-blue-600 hover:underline" onClick={() => void readAll()}>
+              <button className="text-sm text-blue-600 hover:underline" onClick={() => void readAll()}>
                 全部已读
               </button>
             )}
           </div>
           <div className="max-h-96 overflow-y-auto">
             {items.length === 0 && (
-              <div className="px-4 py-8 text-center text-sm text-slate-400">暂无通知</div>
+              <div className="px-4 py-8 text-center text-base text-slate-400">暂无提醒</div>
             )}
             {items.map((n) => {
               const st = TYPE_STYLE[n.type] ?? TYPE_STYLE.task;
@@ -98,17 +98,20 @@ export default function NotificationBell() {
                 <button
                   key={n.id}
                   onClick={() => void openItem(n)}
-                  className={`w-full text-left px-4 py-3 border-b last:border-0 hover:bg-slate-50 transition-colors ${n.read ? 'opacity-55' : ''}`}
+                  className={`w-full text-left px-4 py-3.5 border-b last:border-0 hover:bg-slate-50 transition-colors ${n.read ? 'opacity-55' : 'bg-blue-50/40'}`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${st.className}`}>
-                      <st.Icon className="h-3 w-3" /> {st.label}
+                    <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${st.className}`}>
+                      <st.Icon className="h-3.5 w-3.5" /> {st.label}
                     </span>
-                    <span className="ml-auto text-[11px] text-slate-400">{fmtTime(n.createdAt)}</span>
+                    <span className="ml-auto text-xs text-slate-400">{fmtTime(n.createdAt)}</span>
                   </div>
-                  <div className={`mt-1.5 text-[13px] leading-snug ${n.read ? 'text-slate-500' : 'text-slate-800'}`}>
+                  <div className={`mt-2 text-base leading-snug ${n.read ? 'text-slate-500' : 'text-slate-900 font-medium'}`}>
                     {n.content}
                   </div>
+                  {n.orderId && (
+                    <div className="mt-1 text-sm text-blue-600">点开看详情和要求 →</div>
+                  )}
                 </button>
               );
             })}

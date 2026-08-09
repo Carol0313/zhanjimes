@@ -16,9 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const ROLE_KEYS = Object.keys(ROLES) as RoleKey[];
 
 const MATRIX: { role: RoleKey; todo: string; board: string; order: string; purchase: string; price: string; cost: string }[] = [
-  { role: 'admin',     todo: '✓ 全环节', board: '全部', order: '录单/工艺/外协/全部操作', purchase: '✓ 采购登记', price: '售价+底价+毛利', cost: '✓ 成本毛利全览' },
-  { role: 'director',  todo: '✓ 打样/质检', board: '全部', order: '生产方案/派工/退回', purchase: '只读', price: '售价（无底价）', cost: '—（不见毛利）' },
-  { role: 'finance',   todo: '—', board: '全部', order: '只读', purchase: '✓ 辅料采购', price: '售价+底价（无毛利）', cost: '✓ 对账/公共分摊' },
+  { role: 'admin',     todo: '✓ 全环节', board: '全部', order: '录单/工艺/外协/全部操作', purchase: '✓ 采购登记', price: '售价+底价+毛利', cost: '✓ 录入成本+毛利' },
+  { role: 'director',  todo: '✓ 打样/质检', board: '全部', order: '生产方案/派工/退回', purchase: '只读', price: '售价（无底价）', cost: '✓ 工时/胶/箱用量' },
+  { role: 'finance',   todo: '—', board: '全部', order: '只读', purchase: '✓ 辅料采购', price: '售价+底价（无毛利）', cost: '✓ 录入金额/对账' },
   { role: 'warehouse', todo: '✓ 收料/入库/发货', board: '相关订单', order: '点数/发货/回签', purchase: '✓ 收货确认', price: '—', cost: '—' },
   { role: 'diecut',    todo: '✓ 模切', board: '模切任务', order: '报工报数', purchase: '—', price: '—', cost: '—' },
   { role: 'line',      todo: '✓ 流水线', board: '流水线任务', order: '派工/产量记录', purchase: '—', price: '—', cost: '—' },

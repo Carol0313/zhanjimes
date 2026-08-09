@@ -43,10 +43,11 @@ export interface NodeDef {
   needsOutput?: boolean;   // 需要记录实际产出数
 }
 
-export const NODE_DEFS: NodeDef[] = [
-  { key: 'entry',     name: '下单录入',     role: 'admin',     ownerLabel: '李校峰/方建柱', hint: '产品、数量、交期、材质、工艺、价格一次录全' },
+/** 大货订单全流程 */
+export const BULK_NODE_DEFS: NodeDef[] = [
+  { key: 'entry',     name: '下单录入',     role: 'admin',     ownerLabel: '李校峰/方建柱', hint: '产品、数量、交期、材质、工艺一次录全' },
   { key: 'craft',     name: '工艺设计',     role: 'admin',     ownerLabel: '李校峰',       hint: '画图、拼版排版、确定材料用量、完稿' },
-  { key: 'proofing',  name: '打样',         role: 'director',  ownerLabel: '阿德',         hint: '新产品定生产方案、打样确认' },
+  { key: 'proofing',  name: '打样确认',     role: 'director',  ownerLabel: '阿德',         hint: '大货前确认（独立打样单另建）' },
   { key: 'purchase',  name: '纸张采购',     role: 'admin',     ownerLabel: '李校峰/方建柱/财务', hint: '固定供应商，通常送到展吉厂' },
   { key: 'printing',  name: '外发印刷',     role: 'admin',     ownerLabel: '李校峰',       hint: '固定协作厂·协议价，记录预计回厂日期', outsourcing: true },
   { key: 'finishing', name: '外发烫金/UV',  role: 'admin',     ownerLabel: '李校峰',       hint: '按设计稿可有可无，印刷厂可直送', outsourcing: true, optional: true },
@@ -58,15 +59,41 @@ export const NODE_DEFS: NodeDef[] = [
   { key: 'delivery',  name: '发货',         role: 'warehouse', ownerLabel: '李东',         hint: '跨越物流（默认）/货拉拉/快递，回签拍照+纸质' },
 ];
 
+/** 打样单短流程 */
+export const SAMPLE_NODE_DEFS: NodeDef[] = [
+  { key: 'entry',       name: '发起打样', role: 'admin',     ownerLabel: '李校峰/方建柱', hint: '写清客户、产品、要求、交期' },
+  { key: 'sample_plan', name: '安排打样', role: 'director',  ownerLabel: '阿德',         hint: '打开详情看要求，安排怎么做' },
+  { key: 'sample_make', name: '做样品',   role: 'diecut',    ownerLabel: '李连',         hint: '按详情要求做样，做完报数', needsOutput: true },
+  { key: 'sample_ok',   name: '确认样品', role: 'director',  ownerLabel: '阿德',         hint: '看样是否合格' },
+  { key: 'sample_send', name: '寄出样品', role: 'warehouse', ownerLabel: '李东',         hint: '寄给客户或内部确认' },
+];
+
+/** 兼容旧引用 */
+export const NODE_DEFS = BULK_NODE_DEFS;
+
+export type OrderKind = 'bulk' | 'sample';
+
+export function nodeDefsFor(kind?: OrderKind | string): NodeDef[] {
+  return kind === 'sample' ? SAMPLE_NODE_DEFS : BULK_NODE_DEFS;
+}
+
 export type NodeStatus = 'pending' | 'done' | 'skipped';
 
 export interface OrderNode {
+  id?: string;
   key: string;
   status: NodeStatus;
   plannedDate?: string;
   completedAt?: string;
   completedBy?: string;
   remark?: string;
+  /** 发起人自定义事项名（默认流程节点名） */
+  title?: string;
+  /** 发起人指定的责任人 */
+  assigneeId?: string;
+  assigneeName?: string;
+  /** 该环节要做什么（发起人写） */
+  instruction?: string;
   returned?: boolean;
   returnReason?: string;
   // 环节报数
@@ -74,10 +101,24 @@ export interface OrderNode {
   // 质检
   defectQty?: number;
   defectAction?: '返工' | '报废' | '补做';
+  // 开料（模切）
+  greyboardQty?: number;
+  greyboardUnit?: string;
+  workMinutes?: number;
   // 外协节点
   vendor?: string;
   outsourceFee?: number;
   expectReturn?: string;   // 预计回厂日期
+}
+
+/** 展示责任人：优先真实指定，否则岗位默认名 */
+export function nodeOwnerLabel(node: OrderNode | undefined, def: NodeDef | undefined): string {
+  return node?.assigneeName || def?.ownerLabel || '待指定';
+}
+
+/** 展示事项名：优先发起人填写，否则流程默认名 */
+export function nodeTitle(node: OrderNode | undefined, def: NodeDef | undefined): string {
+  return (node?.title || '').trim() || def?.name || node?.key || '环节';
 }
 
 // ============ 采购 / 收料 ============
@@ -101,6 +142,7 @@ export interface PurchaseItem {
   expectedDate: string;
   status: PurchaseStatus;
   inStock?: boolean;           // 现货：厂内已有，无需采购
+  category?: 'material' | 'accessory' | 'greyboard' | string;
   receivedAt?: string;
   receivedBy?: string;
 }
@@ -111,15 +153,43 @@ export interface PurchaseItem {
 export interface OrderProduct {
   id: string;
   name: string;
+  boxType?: string;          // 盒型
+  sizeMm?: string;           // 尺寸 mm
   quantity: number;
   unit: string;
   unitPrice: number | null;  // 服务端按角色脱敏
   specs: string;
 }
 
+export interface OrderFile {
+  id: string;
+  orderId: string;
+  nodeKey?: string;
+  kind: string;
+  path: string;       // 相对路径，访问 /uploads/{path}
+  name: string;
+  mime: string;
+  size: number;
+  uploadedBy: string;
+  createdAt: string;
+  url?: string;       // 前端拼好的访问地址
+}
+
+export interface OrderChange {
+  id: string;
+  orderId: string;
+  summary: string;
+  action: 'notify' | 'rewind';
+  rewindToKey?: string;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   code: string;
+  kind: OrderKind;             // bulk=大货 | sample=打样
   customer: string;
   product: string;
   quantity: number;
@@ -128,7 +198,8 @@ export interface Order {
   designStatus: '客户提供完整稿' | '半成品稿需处理' | '需展吉设计';
   saleAmount: number | null;   // 总价（元）服务端按角色脱敏，无权时为 null
   unitPrice?: number | null;   // 单价（元/个）
-  specialReq?: string;         // 客户特殊要求
+  specialReq?: string;         // 客户特殊要求（兼容）
+  requirements?: string;       // 发起人写清的要求：全员看详情
   deadline: string;
   createdBy: string;
   createdByName: string;
@@ -136,12 +207,24 @@ export interface Order {
   nodes: OrderNode[];
   purchaseItems: PurchaseItem[];
   products?: OrderProduct[];   // 产品明细（新订单有多产品，老订单为空则看 product/quantity）
+  files?: OrderFile[];
+  changes?: OrderChange[];
   completed: boolean;
   // 专属成本（订单级）
   knifeMoldFee: number;              // 刀模费（新开模）
   freight: number;                   // 运费
   freightPayer: 'zhanji' | 'customer'; // 运费承担方
+  freightVendor?: string;            // 物流商（对账）
   pieceRate: number;                 // 计件单价（元/个）
+  greyboardUnitPrice?: number | null;
+  laborHours?: number;
+  glueQty?: number;
+  glueUnit?: string;
+  glueAmount?: number | null;
+  cartonQty?: number;
+  cartonAmount?: number | null;
+  otherCostNote?: string;
+  otherCostAmount?: number | null;
   // 服务端计算（仅 admin 返回）
   costTotal?: number;
   profit?: number;
@@ -150,11 +233,15 @@ export interface Order {
 // ============ 成本 ============
 
 export interface OrderCosts {
-  paper: number;        // 纸张 = Σ(采购项 单价×数量)
+  paper: number;        // 纸张/配件采购 = Σ(单价×数量)
   outsource: number;    // 外协费 = Σ(外协节点费用)
   knifeMold: number;    // 刀模费
   freight: number;      // 运费（仅展吉付）
   pieceWage: number;    // 计件工资 = 流水线产出 × 计件单价
+  greyboard: number;    // 灰板 = 模切报用量 × 单价
+  glue: number;
+  carton: number;
+  other: number;
   total: number;
 }
 
@@ -164,8 +251,16 @@ export function orderCosts(o: Order): OrderCosts {
   const freight = o.freightPayer === 'zhanji' ? o.freight : 0;
   const assemblyNode = o.nodes.find((n) => n.key === 'assembly');
   const pieceWage = (assemblyNode?.actualQty ?? 0) * o.pieceRate;
-  const total = paper + outsource + o.knifeMoldFee + freight + pieceWage;
-  return { paper, outsource, knifeMold: o.knifeMoldFee, freight, pieceWage, total };
+  const cut = o.nodes.find((n) => n.key === 'diecut') || o.nodes.find((n) => n.key === 'sample_make');
+  const greyboard = (cut?.greyboardQty ?? 0) * (o.greyboardUnitPrice ?? 0);
+  const glue = o.glueAmount ?? 0;
+  const carton = o.cartonAmount ?? 0;
+  const other = o.otherCostAmount ?? 0;
+  const total = paper + outsource + o.knifeMoldFee + freight + pieceWage + greyboard + glue + carton + other;
+  return {
+    paper, outsource, knifeMold: o.knifeMoldFee, freight, pieceWage,
+    greyboard, glue, carton, other, total,
+  };
 }
 
 // 公共成本（按月录入，按产值占比分摊）
@@ -190,14 +285,89 @@ export interface Statement {
   statementAmount: number; // 对账单金额（财务录入）
 }
 
+export type VendorBillStatus = 'draft' | 'matching' | 'confirmed';
+export type BillLineMatchStatus =
+  | 'unmatched' | 'matched' | 'suspected'
+  | 'accepted_theirs' | 'accepted_ours' | 'ignored' | 'bound';
+
+export interface VendorBillLine {
+  id: string;
+  billId: string;
+  lineDate: string;
+  summary: string;
+  quantity?: number | null;
+  unitPrice?: number | null;
+  amount: number;
+  partnerRef: string;
+  orderCodeHint: string;
+  matchStatus: BillLineMatchStatus | string;
+  matchConfidence: number;
+  matchedKind?: 'outsource' | 'purchase' | 'freight' | string | null;
+  matchedId?: string | null;
+  orderId?: string | null;
+  orderCode: string;
+  resolveNote: string;
+  sortOrder: number;
+}
+
+export interface VendorBill {
+  id: string;
+  vendorId?: string | null;
+  vendorName: string;
+  periodStart: string;
+  periodEnd: string;
+  statementTotal: number;
+  systemTotal: number;
+  matchedTotal: number;
+  status: VendorBillStatus | string;
+  source: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+  confirmedAt?: string | null;
+  confirmedBy?: string | null;
+  lineCount?: number;
+  lines?: VendorBillLine[];
+}
+
+export interface VendorLedgerRow {
+  kind: 'outsource' | 'purchase' | 'freight' | string;
+  id: string;
+  orderId?: string | null;
+  orderCode: string;
+  customer?: string;
+  product: string;
+  date: string;
+  summary: string;
+  amount: number;
+  unsettled?: boolean;
+  reconciledBillId?: string | null;
+  alreadyReconciled?: boolean;
+}
+
+export interface VendorBillReminder {
+  vendorId: string;
+  vendorName: string;
+  type: string;
+  paymentDays: number;
+  kind: 'no_bill' | 'overdue' | 'upcoming' | string;
+  message: string;
+  dueDate?: string | null;
+  daysLeft?: number | null;
+  lastPeriodEnd?: string;
+  lastBillId?: string;
+}
+
 // ============ 协作厂 / 供应商档案 ============
 
 export interface Vendor {
   id: string;
   name: string;
-  type: string;   // printing | stamping | uv | knife | paper | logistics | other
+  type: string;   // printing | platemaking | stamping | uv | knife | paper | logistics | other
   contact: string;
   note: string;
+  aliases?: string;
+  paymentDays?: number;
 }
 
 // ============ 客户档案 ============
@@ -216,6 +386,7 @@ export interface Customer {
 
 export const VENDOR_TYPE_NAME: Record<string, string> = {
   printing: '印刷厂',
+  platemaking: '制版公司',
   stamping: '烫金厂',
   uv: 'UV厂',
   knife: '刀模厂',
@@ -226,7 +397,7 @@ export const VENDOR_TYPE_NAME: Record<string, string> = {
 
 // 外协节点 → 可选供应商类型
 export const NODE_VENDOR_TYPES: Record<string, string[]> = {
-  printing: ['printing'],
+  printing: ['printing', 'platemaking'],
   finishing: ['stamping', 'uv'],
 };
 
@@ -244,13 +415,26 @@ export interface AppNotification {
 // ============ 派生工具 ============
 
 export function currentNodeIndex(order: Order): number {
-  if (order.completed) return NODE_DEFS.length;
+  const defs = nodeDefsFor(order.kind);
+  if (order.completed) return defs.length;
   return order.nodes.findIndex((n) => n.status === 'pending');
 }
 
 export function currentNodeDef(order: Order): NodeDef | null {
+  const defs = nodeDefsFor(order.kind);
   const i = currentNodeIndex(order);
-  return i >= 0 && i < NODE_DEFS.length ? NODE_DEFS[i] : null;
+  return i >= 0 && i < defs.length ? defs[i] : null;
+}
+
+/** 打样单是否还有待指定责任人的环节 */
+export function sampleNeedsAssign(order: Order): boolean {
+  if (order.kind !== 'sample' || order.completed) return false;
+  return order.nodes.some((n) => n.status === 'pending' && !n.assigneeId && !n.assigneeName);
+}
+
+/** 展示用：要求文案（新字段优先，否则特殊要求） */
+export function orderRequirements(order: Order): string {
+  return (order.requirements || order.specialReq || '').trim();
 }
 
 export function isOverdue(dateStr: string | undefined, done: boolean): boolean {
@@ -295,20 +479,32 @@ export function canSeePurchasePrice(user: User): boolean {
 
 export function canViewOrder(user: User, order: Order): boolean {
   if (['admin', 'director', 'finance'].includes(user.role)) return true;
+  if (order.nodes.some((n) => n.assigneeId === user.id || n.assigneeName === user.name)) return true;
+  const defs = nodeDefsFor(order.kind);
   return order.nodes.some((n) => {
-    const def = NODE_DEFS.find((d) => d.key === n.key);
+    const def = defs.find((d) => d.key === n.key);
     return def?.role === user.role;
   });
 }
 
 export function canOperateNode(user: User, order: Order): boolean {
   if (['admin', 'director'].includes(user.role)) return true;
+  const idx = currentNodeIndex(order);
+  if (idx < 0) return false;
+  const node = order.nodes[idx];
+  if (node?.assigneeId) return node.assigneeId === user.id;
+  if (node?.assigneeName) return node.assigneeName === user.name;
   const def = currentNodeDef(order);
   return !!def && def.role === user.role;
 }
 
 export function isMyTask(user: User, order: Order): boolean {
   if (order.completed) return false;
+  const idx = currentNodeIndex(order);
+  if (idx < 0) return false;
+  const node = order.nodes[idx];
+  if (node?.assigneeId) return node.assigneeId === user.id;
+  if (node?.assigneeName) return node.assigneeName === user.name;
   const def = currentNodeDef(order);
   return !!def && def.role === user.role;
 }
