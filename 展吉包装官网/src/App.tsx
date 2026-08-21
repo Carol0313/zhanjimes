@@ -7,20 +7,28 @@ import ProductDetailPage from './pages/ProductDetailPage';
 import CasesPage from './pages/CasesPage';
 import CaseDetailPage from './pages/CaseDetailPage';
 import PremiumGiftBoxPage from './pages/lp/PremiumGiftBoxPage';
+import PrivacyPage from './pages/PrivacyPage';
+import NotFoundPage from './pages/NotFoundPage';
+import BaiduTracking from './components/BaiduTracking';
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<ProductsPage />} />
-        <Route path="/products/:slug" element={<ProductDetailPage />} />
-        <Route path="/cases" element={<CasesPage />} />
-        <Route path="/cases/:id" element={<CaseDetailPage />} />
-      </Route>
-      <Route element={<LpLayout />}>
-        <Route path="/lp/premium-gift-box" element={<PremiumGiftBoxPage />} />
-      </Route>
-    </Routes>
+    <>
+      <BaiduTracking />
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/cases" element={<CasesPage />} />
+          <Route path="/cases/:id" element={<CaseDetailPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route element={<LpLayout />}>
+          <Route path="/lp/premium-gift-box" element={<PremiumGiftBoxPage />} />
+        </Route>
+      </Routes>
+    </>
   );
 }

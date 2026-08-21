@@ -4,7 +4,7 @@ import { Clock, HeartHandshake, Settings, PackageCheck, Gem, Headphones } from '
 const reasons = [
   {
     icon: Clock,
-    title: '15年行业经验',
+    title: '自2012年起深耕行业',
     desc: '成立于2012年，积累了丰富的工艺经验和行业资源，懂您的需求',
   },
   {

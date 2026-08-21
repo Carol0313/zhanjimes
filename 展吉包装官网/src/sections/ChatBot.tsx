@@ -1,5 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Phone } from 'lucide-react';
+import {
+  CONTACT_ADDRESS,
+  CONTACT_PHONE,
+  CONTACT_PHONE_DISPLAY,
+  WECHAT_ID,
+} from '../data/contact';
+import { trackLeadEvent, trackPhoneClick, trackWechatCopy } from '../lib/baiduTracking';
 
 interface Message {
   role: 'user' | 'bot';
@@ -13,7 +20,7 @@ const welcomeMessage = `您好！我是展吉包装的**包小秘**。
 • 起订量与大致报价区间
 • 盒型结构与定制流程
 
-复杂需求建议直接**加微信 nixiaolan018614** 或拨打 **135-6463-0885**，沟通更快。`;
+复杂需求建议直接**加微信 ${WECHAT_ID}** 或拨打 **${CONTACT_PHONE_DISPLAY}**，沟通更快。`;
 
 const knowledgeBase: { keywords: string[]; response: string }[] = [
   {
@@ -46,15 +53,15 @@ const knowledgeBase: { keywords: string[]; response: string }[] = [
 
 一般来说，天地盖礼盒大货单价约在 **8-30元/只**。准确报价需要尺寸或参考样。
 
-建议添加微信 **nixiaolan018614**，或致电 **135-6463-0885**，我们为您核算方案。`,
+建议添加微信 **${WECHAT_ID}**，或致电 **${CONTACT_PHONE_DISPLAY}**，我们为您核算方案。`,
   },
   {
     keywords: ['微信', '加微信', 'vx', '微信号'],
     response: `欢迎添加业务微信详谈：
 
-微信：**nixiaolan018614**
+微信：**${WECHAT_ID}**
 
-也可拨打：**135-6463-0885**
+也可拨打：**${CONTACT_PHONE_DISPLAY}**
 
 把尺寸、参考图发过来，我们尽快给您结构与报价建议。`,
   },
@@ -102,7 +109,7 @@ const knowledgeBase: { keywords: string[]; response: string }[] = [
   {
     keywords: ['地址', '在哪', '工厂', '参观', '上海'],
     response: `我们的工厂位于：
-📍 **上海市青浦区崧春路129弄67号**
+📍 **${CONTACT_ADDRESS}**
 
 欢迎您来厂参观考察！请提前预约，我们会安排专人接待。`,
   },
@@ -135,16 +142,16 @@ function getBotResponse(input: string): string {
     `感谢您的咨询！这个问题我需要为您转接专业客服来详细解答。
 
 📞 **建议直接联系**：
-• 电话：135-6463-0885
-• 微信：nixiaolan018614
+• 电话：${CONTACT_PHONE_DISPLAY}
+• 微信：${WECHAT_ID}
 
 客服会为您提供更精准的方案和报价！`,
 
     `您好！关于这个问题，建议您直接和我们的业务经理沟通，可以获得更专业的建议。
 
 📞 **联系方式**：
-• 电话：135-6463-0885
-• 微信：nixiaolan018614
+• 电话：${CONTACT_PHONE_DISPLAY}
+• 微信：${WECHAT_ID}
 
 欢迎随时咨询！`,
   ];
@@ -167,6 +174,7 @@ export default function ChatBot() {
   const handleSend = () => {
     if (!input.trim()) return;
     const userMsg = input.trim();
+    trackLeadEvent('cta_click', '客服消息');
     setMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
     setInput('');
     setTyping(true);
@@ -190,7 +198,10 @@ export default function ChatBot() {
       {/* Floating Button */}
       {!open && (
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+            trackLeadEvent('cta_click', '打开在线客服');
+          }}
           className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-gold text-navy rounded-full shadow-gold flex items-center justify-center hover:scale-105 transition-transform"
           title="包小秘在线客服"
         >
@@ -306,12 +317,13 @@ export default function ChatBot() {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard?.writeText('nixiaolan018614');
+                  navigator.clipboard?.writeText(WECHAT_ID);
+                  trackWechatCopy('在线客服');
                   setMessages((prev) => [
                     ...prev,
                     {
                       role: 'bot',
-                      content: '微信号 **nixiaolan018614** 已复制，请打开微信添加好友详谈报价与打样。',
+                      content: `微信号 **${WECHAT_ID}** 已复制，请打开微信添加好友详谈报价与打样。`,
                     },
                   ]);
                 }}
@@ -320,7 +332,8 @@ export default function ChatBot() {
                 加微信
               </button>
               <a
-                href="tel:13564630885"
+                href={`tel:${CONTACT_PHONE}`}
+                onClick={() => trackPhoneClick('在线客服')}
                 className="inline-flex items-center gap-1 px-2.5 py-1 bg-navy text-white text-xs font-medium hover:bg-navy/90 transition-colors"
               >
                 <Phone className="w-3 h-3" />

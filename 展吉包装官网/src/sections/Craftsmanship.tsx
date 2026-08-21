@@ -75,7 +75,7 @@ export default function Craftsmanship() {
             </h2>
             <p className="text-muted-foreground mb-8 leading-relaxed">
               区别于普通瓦楞纸盒，灰板裱糊盒采用硬纸板为骨架，外裱精美面纸，
-              成品挺括有型、质感高端。15年工艺沉淀，我们对每一道工序精益求精，
+              成品挺括有型、质感高端。自2012年持续积累工艺经验，我们对每一道工序精益求精，
               从灰板裁切、开槽、折边到裱糊、压泡，每一步都严格把控。
             </p>
 

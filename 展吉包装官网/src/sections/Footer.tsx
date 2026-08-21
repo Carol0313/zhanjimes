@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { WECHAT_ID, CONTACT_PHONE, CONTACT_PHONE_DISPLAY, CONTACT_EMAIL, CONTACT_ADDRESS } from '../data/contact';
+import { trackLeadEvent, trackPhoneClick } from '../lib/baiduTracking';
 
 export default function Footer() {
   return (
@@ -15,7 +16,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-sm leading-relaxed max-w-md mb-4">
-              上海展吉包装制品有限公司，成立于2012年，专注精品灰板裱糊包装盒定制15年。
+              上海展吉包装制品有限公司，自2012年起专注精品灰板裱糊包装盒定制。
               从设计到生产一站式服务，为品牌提供高端包装解决方案。
             </p>
             <div className="text-sm">
@@ -57,13 +58,21 @@ export default function Footer() {
             <ul className="space-y-2.5 text-sm">
               <li>
                 <span className="text-white/40">电话：</span>
-                <a href={`tel:${CONTACT_PHONE}`} className="hover:text-gold transition-colors">
+                <a
+                  href={`tel:${CONTACT_PHONE}`}
+                  onClick={() => trackPhoneClick('页脚')}
+                  className="hover:text-gold transition-colors"
+                >
                   {CONTACT_PHONE_DISPLAY}
                 </a>
               </li>
               <li>
                 <span className="text-white/40">邮箱：</span>
-                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-gold transition-colors">
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  onClick={() => trackLeadEvent('email_click', '页脚')}
+                  className="hover:text-gold transition-colors"
+                >
                   {CONTACT_EMAIL}
                 </a>
               </li>
@@ -80,7 +89,10 @@ export default function Footer() {
         </div>
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div>© 2026 上海展吉包装制品有限公司 版权所有</div>
-          <div>精品灰板裱糊盒定制专家 · www.zhanjipacks.com</div>
+          <div className="flex items-center gap-3">
+            <Link to="/privacy" className="hover:text-gold transition-colors">隐私政策</Link>
+            <span>精品灰板裱糊盒定制专家 · www.zhanjipacks.com</span>
+          </div>
         </div>
       </div>
     </footer>

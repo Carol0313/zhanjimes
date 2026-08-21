@@ -1,25 +1,24 @@
-import { Link, useParams, Navigate } from 'react-router';
-import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import PageHero from '../components/PageHero';
 import Seo from '../components/Seo';
 import { getProductBySlug, products } from '../data/products';
 import { getCasesByProductSlug } from '../data/cases';
+import NotFoundPage from './NotFoundPage';
+import { trackLeadEvent } from '../lib/baiduTracking';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const product = slug ? getProductBySlug(slug) : undefined;
-  const [activeImage, setActiveImage] = useState(0);
+  const [galleryState, setGalleryState] = useState({ slug, index: 0 });
 
-  useEffect(() => {
-    setActiveImage(0);
-  }, [slug]);
-
-  if (!product) return <Navigate to="/products" replace />;
+  if (!product) return <NotFoundPage />;
 
   const relatedCases = getCasesByProductSlug(product.slug);
   const others = products.filter((p) => p.slug !== product.slug).slice(0, 3);
   const gallery = product.gallery?.length ? product.gallery : [product.image];
+  const activeImage = galleryState.slug === slug ? galleryState.index : 0;
   const mainImage = gallery[Math.min(activeImage, gallery.length - 1)];
 
   return (
@@ -28,6 +27,7 @@ export default function ProductDetailPage() {
         title={`${product.title}定制 | 展吉包装`}
         description={product.desc}
         path={`/products/${product.slug}`}
+        image={`https://www.zhanjipacks.com${product.image}`}
       />
       <PageHero
         title={product.title}
@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
                     <button
                       key={img}
                       type="button"
-                      onClick={() => setActiveImage(i)}
+                      onClick={() => setGalleryState({ slug, index: i })}
                       className={`overflow-hidden border-2 transition-colors ${
                         i === activeImage ? 'border-gold' : 'border-transparent hover:border-gold/40'
                       }`}
@@ -73,7 +73,8 @@ export default function ProductDetailPage() {
                 ))}
               </ul>
               <Link
-                to="/#contact"
+                to={`/?inquiry=${encodeURIComponent(product.title)}#contact`}
+                onClick={() => trackLeadEvent('cta_click', `产品:${product.slug}`)}
                 className="inline-flex items-center gap-2 px-7 py-3.5 bg-gold text-navy font-semibold hover:bg-gold/90 transition-colors shadow-gold"
               >
                 咨询此类定制 <ArrowRight className="w-4 h-4" />

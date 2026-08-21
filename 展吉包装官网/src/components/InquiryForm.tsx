@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import {
   Send,
   CheckCircle,
@@ -14,7 +15,14 @@ import {
   CONTACT_PHONE,
   CONTACT_PHONE_DISPLAY,
 } from '../data/contact';
-import { trackFormSubmit, trackWechatCopy, trackPhoneClick, BAIDU_CONVERT } from '../lib/baiduTracking';
+import {
+  trackFormSubmit,
+  trackWechatCopy,
+  trackPhoneClick,
+  trackLeadEvent,
+} from '../lib/baiduTracking';
+import { getLeadAttribution } from '../lib/leadAttribution';
+import { LeadSubmissionError, submitLead } from '../lib/leadSubmission';
 
 const FORMSPREE_ID = import.meta.env.VITE_FORMSPREE_ID as string | undefined;
 const FORM_ENDPOINT =
@@ -43,6 +51,11 @@ const emptyForm: FormState = {
   message: '',
 };
 
+function getInitialForm(): FormState {
+  const inquiry = new URLSearchParams(window.location.search).get('inquiry') || '';
+  return { ...emptyForm, product: inquiry };
+}
+
 type InquiryFormProps = {
   /** Extra note in email subject, e.g. landing page source */
   sourceLabel?: string;
@@ -55,11 +68,16 @@ export default function InquiryForm({
   className = '',
   compact = false,
 }: InquiryFormProps) {
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<FormState>(getInitialForm);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState('');
+  const inFlightRef = useRef(false);
+  const submissionIdRef = useRef(crypto.randomUUID());
 
   const copyWechat = async () => {
     try {
@@ -74,41 +92,62 @@ export default function InquiryForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current) return;
+
+    const name = form.name.trim();
+    const phone = form.phone.trim().replace(/[\s-]/g, '').replace(/^\+?86/, '');
+    if (!name) {
+      setError('请填写您的姓名。');
+      return;
+    }
+    if (!/^(?:1[3-9]\d{9}|0\d{2,3}\d{7,8})$/.test(phone)) {
+      setPhoneError('请输入正确的手机号或带区号座机。');
+      return;
+    }
+    if (!consent) {
+      setError('请先阅读并同意隐私政策。');
+      return;
+    }
+    // Honeypot: bots commonly fill hidden website fields.
+    if (website) return;
+
+    inFlightRef.current = true;
     setSubmitting(true);
     setError(null);
+    setPhoneError(null);
+    trackLeadEvent('submit_attempt', sourceLabel);
 
+    const consentAt = new Date().toISOString();
     const payload = {
-      name: form.name,
-      phone: form.phone,
-      company: form.company || '未填写',
+      name,
+      phone,
+      company: form.company.trim() || '未填写',
       product: form.product || '未选择',
       quantity: form.quantity || '未选择',
-      message: form.message || '无',
+      message: form.message.trim() || '无',
       source: sourceLabel,
-      _subject: `展吉包装${sourceLabel} — ${form.name} / ${form.phone}`,
+      submission_id: submissionIdRef.current,
+      consent_version: '2026-08-21',
+      consent_at: consentAt,
+      ...getLeadAttribution(),
+      _subject: `展吉包装${sourceLabel} — ${name} / ${phone}`,
       _template: 'table',
       _captcha: 'false',
     };
 
     try {
-      const res = await fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        throw new Error(`提交失败（${res.status}）`);
-      }
-
+      await submitLead(FORM_ENDPOINT, payload);
       trackFormSubmit(sourceLabel);
       setSubmitted(true);
-    } catch {
-      setError('网络提交失败，请直接拨打电话或添加微信，也可稍后重试。');
+    } catch (submitError) {
+      const message =
+        submitError instanceof LeadSubmissionError
+          ? submitError.message
+          : '提交服务暂时不可用，表单内容已保留。';
+      setError(`${message} 您也可以直接拨打电话或添加微信。`);
+      trackLeadEvent('submit_error', `${sourceLabel}:${submitError instanceof LeadSubmissionError ? submitError.kind : 'unknown'}`);
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -130,7 +169,6 @@ export default function InquiryForm({
           <button
             type="button"
             onClick={copyWechat}
-            data-agl-cvt={BAIDU_CONVERT.CONSULT}
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-gold text-navy font-semibold hover:bg-gold/90 transition-colors"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -141,7 +179,6 @@ export default function InquiryForm({
           也可直接致电{' '}
           <a
             href={`tel:${CONTACT_PHONE}`}
-            data-agl-cvt={BAIDU_CONVERT.PHONE}
             onClick={() => trackPhoneClick(sourceLabel)}
             className="text-gold font-medium"
           >
@@ -154,6 +191,8 @@ export default function InquiryForm({
             setSubmitted(false);
             setForm(emptyForm);
             setError(null);
+            setConsent(false);
+            submissionIdRef.current = crypto.randomUUID();
           }}
           className="text-sm text-navy/60 hover:text-navy transition-colors"
         >
@@ -164,7 +203,19 @@ export default function InquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`space-y-4 ${className}`}>
+    <form onSubmit={handleSubmit} className={`space-y-4 ${className}`} noValidate>
+      <div className="absolute -left-[9999px]" aria-hidden="true">
+        <label htmlFor="inquiry-website">网站</label>
+        <input
+          id="inquiry-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-navy mb-1.5">您的姓名 *</label>
@@ -172,6 +223,8 @@ export default function InquiryForm({
             required
             type="text"
             name="name"
+            autoComplete="name"
+            maxLength={30}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="w-full px-4 py-2.5 bg-cream border border-border focus:outline-none focus:ring-2 focus:ring-gold/50 text-sm"
@@ -184,11 +237,24 @@ export default function InquiryForm({
             required
             type="tel"
             name="phone"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={20}
+            aria-invalid={Boolean(phoneError)}
+            aria-describedby={phoneError ? 'inquiry-phone-error' : undefined}
             value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, phone: e.target.value });
+              setPhoneError(null);
+            }}
             className="w-full px-4 py-2.5 bg-cream border border-border focus:outline-none focus:ring-2 focus:ring-gold/50 text-sm"
             placeholder="请输入电话"
           />
+          {phoneError && (
+            <p id="inquiry-phone-error" className="mt-1 text-xs text-wine">
+              {phoneError}
+            </p>
+          )}
         </div>
       </div>
       {!compact && (
@@ -198,6 +264,8 @@ export default function InquiryForm({
             <input
               type="text"
               name="company"
+              autoComplete="organization"
+              maxLength={100}
               value={form.company}
               onChange={(e) => setForm({ ...form, company: e.target.value })}
               className="w-full px-4 py-2.5 bg-cream border border-border focus:outline-none focus:ring-2 focus:ring-gold/50 text-sm"
@@ -282,12 +350,31 @@ export default function InquiryForm({
         <textarea
           rows={compact ? 3 : 4}
           name="message"
+          maxLength={1000}
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
           className="w-full px-4 py-2.5 bg-cream border border-border focus:outline-none focus:ring-2 focus:ring-gold/50 text-sm resize-none"
           placeholder="请描述尺寸、盒型、工艺要求等..."
         />
       </div>
+      <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => {
+            setConsent(e.target.checked);
+            setError(null);
+          }}
+          className="mt-0.5 accent-[#c9a227]"
+        />
+        <span>
+          我已阅读并同意
+          <Link to="/privacy" target="_blank" className="text-gold hover:underline">
+            《隐私政策》
+          </Link>
+          ，同意展吉包装使用上述信息联系并提供报价。
+        </span>
+      </label>
       {error && (
         <div className="flex items-start gap-2 text-sm text-wine bg-wine/5 border border-wine/20 px-4 py-3">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -297,14 +384,13 @@ export default function InquiryForm({
       <button
         type="submit"
         disabled={submitting}
-        data-agl-cvt={BAIDU_CONVERT.FORM}
         className="w-full inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-gold text-navy font-bold hover:bg-gold/90 transition-colors shadow-gold disabled:opacity-60"
       >
         {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         {submitting ? '提交中…' : '提交并获取微信号'}
       </button>
       <p className="text-xs text-center text-muted-foreground">
-        提交后将邮件通知业务，并展示微信号 {WECHAT_ID}
+        提交成功后将通知业务，并展示微信号 {WECHAT_ID}
       </p>
     </form>
   );

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Menu, X, Phone } from 'lucide-react';
 import { CONTACT_PHONE, CONTACT_PHONE_DISPLAY } from '../data/contact';
-import { trackPhoneClick, BAIDU_CONVERT } from '../lib/baiduTracking';
+import { trackPhoneClick } from '../lib/baiduTracking';
 
 const homeAnchors = [
   { label: '首页', href: '/#hero' },
@@ -81,7 +81,6 @@ export default function Navbar() {
             ))}
             <a
               href={`tel:${CONTACT_PHONE}`}
-              data-agl-cvt={BAIDU_CONVERT.PHONE}
               onClick={() => trackPhoneClick('导航栏')}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-gold text-navy text-sm font-semibold hover:bg-gold/90 transition-colors shadow-gold"
             >
@@ -114,7 +113,6 @@ export default function Navbar() {
             ))}
             <a
               href={`tel:${CONTACT_PHONE}`}
-              data-agl-cvt={BAIDU_CONVERT.PHONE}
               onClick={() => trackPhoneClick('导航栏移动')}
               className="flex items-center gap-2 px-4 py-3 mt-2 bg-gold/10 text-navy rounded-lg font-medium"
             >
