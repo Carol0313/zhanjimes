@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import PageHero from '../components/PageHero';
 import Seo from '../components/Seo';
@@ -11,17 +11,14 @@ import { trackLeadEvent } from '../lib/baiduTracking';
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const product = slug ? getProductBySlug(slug) : undefined;
-  const [activeImage, setActiveImage] = useState(0);
-
-  useEffect(() => {
-    setActiveImage(0);
-  }, [slug]);
+  const [galleryState, setGalleryState] = useState({ slug, index: 0 });
 
   if (!product) return <NotFoundPage />;
 
   const relatedCases = getCasesByProductSlug(product.slug);
   const others = products.filter((p) => p.slug !== product.slug).slice(0, 3);
   const gallery = product.gallery?.length ? product.gallery : [product.image];
+  const activeImage = galleryState.slug === slug ? galleryState.index : 0;
   const mainImage = gallery[Math.min(activeImage, gallery.length - 1)];
 
   return (
@@ -54,7 +51,7 @@ export default function ProductDetailPage() {
                     <button
                       key={img}
                       type="button"
-                      onClick={() => setActiveImage(i)}
+                      onClick={() => setGalleryState({ slug, index: i })}
                       className={`overflow-hidden border-2 transition-colors ${
                         i === activeImage ? 'border-gold' : 'border-transparent hover:border-gold/40'
                       }`}

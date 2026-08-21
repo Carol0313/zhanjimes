@@ -1,11 +1,11 @@
 const REQUEST_TIMEOUT_MS = 12_000;
 
 export class LeadSubmissionError extends Error {
-  constructor(
-    message: string,
-    public readonly kind: 'offline' | 'timeout' | 'rate_limit' | 'server',
-  ) {
+  readonly kind: 'offline' | 'timeout' | 'rate_limit' | 'server';
+
+  constructor(message: string, kind: 'offline' | 'timeout' | 'rate_limit' | 'server') {
     super(message);
+    this.kind = kind;
   }
 }
 

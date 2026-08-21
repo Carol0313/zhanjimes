@@ -51,6 +51,11 @@ const emptyForm: FormState = {
   message: '',
 };
 
+function getInitialForm(): FormState {
+  const inquiry = new URLSearchParams(window.location.search).get('inquiry') || '';
+  return { ...emptyForm, product: inquiry };
+}
+
 type InquiryFormProps = {
   /** Extra note in email subject, e.g. landing page source */
   sourceLabel?: string;
@@ -63,7 +68,7 @@ export default function InquiryForm({
   className = '',
   compact = false,
 }: InquiryFormProps) {
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<FormState>(getInitialForm);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
