@@ -9,7 +9,7 @@ import {
   CONTACT_ADDRESS,
 } from '../data/contact';
 import InquiryForm from '../components/InquiryForm';
-import { trackWechatCopy, trackPhoneClick, BAIDU_CONVERT } from '../lib/baiduTracking';
+import { trackWechatCopy, trackPhoneClick, trackLeadEvent } from '../lib/baiduTracking';
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
@@ -60,7 +60,6 @@ export default function Contact() {
                     <div className="text-sm font-medium text-navy">咨询电话</div>
                     <a
                       href={`tel:${CONTACT_PHONE}`}
-                      data-agl-cvt={BAIDU_CONVERT.PHONE}
                       onClick={() => trackPhoneClick('官网联系区')}
                       className="text-sm text-muted-foreground hover:text-gold transition-colors"
                     >
@@ -76,6 +75,7 @@ export default function Contact() {
                     <div className="text-sm font-medium text-navy">电子邮箱</div>
                     <a
                       href={`mailto:${CONTACT_EMAIL}`}
+                      onClick={() => trackLeadEvent('email_click', '官网联系区')}
                       className="text-sm text-muted-foreground hover:text-gold transition-colors"
                     >
                       {CONTACT_EMAIL}
@@ -101,7 +101,6 @@ export default function Contact() {
                     <button
                       type="button"
                       onClick={copyWechat}
-                      data-agl-cvt={BAIDU_CONVERT.CONSULT}
                       className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 bg-gold/15 text-navy hover:bg-gold/25 transition-colors"
                     >
                       {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}

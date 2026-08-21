@@ -73,9 +73,11 @@ function trackHmEvent(category: string, action: string, label?: string) {
   window._hmt!.push(['_trackEvent', category, action, label || '']);
 }
 
+const recentConversions = new Map<string, number>();
+
 /**
- * Fire AGL conversion. convertType mirrors data-agl-cvt values used by Baidu.
- * Also mirrors as Tongji custom event when HM is present.
+ * Fire one explicit AGL conversion for a completed user action.
+ * Do not combine this with data-agl-cvt attributes.
  */
 export function trackConversion(
   convertType: number,
@@ -83,6 +85,11 @@ export function trackConversion(
   action: string,
   label?: string,
 ) {
+  const dedupeKey = `${convertType}:${category}:${action}:${label || ''}`;
+  const now = Date.now();
+  if (now - (recentConversions.get(dedupeKey) || 0) < 800) return;
+  recentConversions.set(dedupeKey, now);
+
   ensureAglArray();
   try {
     window._agl!.push([
@@ -101,7 +108,7 @@ export function trackConversion(
 }
 
 export function trackFormSubmit(label = 'inquiry') {
-  trackConversion(BAIDU_CONVERT.FORM, 'inquiry', 'submit', label);
+  trackConversion(BAIDU_CONVERT.FORM, 'inquiry', 'submit_success', label);
 }
 
 export function trackWechatCopy(label = 'wechat') {
@@ -110,4 +117,11 @@ export function trackWechatCopy(label = 'wechat') {
 
 export function trackPhoneClick(label = 'tel') {
   trackConversion(BAIDU_CONVERT.PHONE, 'consult', 'phone_click', label);
+}
+
+export function trackLeadEvent(
+  action: 'cta_click' | 'submit_attempt' | 'submit_error' | 'email_click',
+  label = '',
+) {
+  trackHmEvent('lead', action, label);
 }

@@ -5,9 +5,10 @@ import re
 root = Path(__file__).resolve().parents[1]
 cases = (root / "src" / "data" / "cases.ts").read_text(encoding="utf-8")
 products = (root / "src" / "data" / "products.ts").read_text(encoding="utf-8")
-ids = re.findall(r"id: '(box-\d+)'", cases)
-slugs = re.findall(r"slug: '(mid-autumn|dragon-boat|cosmetics|health|wine|coffee-food)'", products)
-urls = ["/"] + ["/products"] + [f"/products/{s}" for s in dict.fromkeys(slugs)] + ["/cases"] + [f"/cases/{i}" for i in ids]
+ids = re.findall(r"\bid:\s*'([^']+)'", cases)
+slugs = re.findall(r"\bslug:\s*'([^']+)'", products)
+urls = ["/", "/products"] + [f"/products/{s}" for s in dict.fromkeys(slugs)]
+urls += ["/cases"] + [f"/cases/{i}" for i in dict.fromkeys(ids)] + ["/privacy"]
 lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

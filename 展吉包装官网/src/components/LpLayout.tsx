@@ -6,16 +6,14 @@ import {
   CONTACT_PHONE_DISPLAY,
   CONTACT_ADDRESS,
 } from '../data/contact';
-import { trackPhoneClick, BAIDU_CONVERT } from '../lib/baiduTracking';
+import { trackPhoneClick } from '../lib/baiduTracking';
 import ScrollToTop from './ScrollToTop';
-import BaiduTracking from './BaiduTracking';
 
 /** Minimal chrome for paid-ad landing pages — no chatbot, no Shanghai-factory pitch. */
 export default function LpLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <ScrollToTop />
-      <BaiduTracking />
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-border/60">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/lp/premium-gift-box" className="flex items-center gap-2.5">
@@ -24,7 +22,6 @@ export default function LpLayout() {
           </Link>
           <a
             href={`tel:${CONTACT_PHONE}`}
-            data-agl-cvt={BAIDU_CONVERT.PHONE}
             onClick={() => trackPhoneClick('落地页顶栏')}
             className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-navy text-sm font-semibold hover:bg-gold/90 transition-colors"
           >

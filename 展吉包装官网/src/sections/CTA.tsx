@@ -1,6 +1,7 @@
 import { ChevronRight, Phone, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { WECHAT_ID, CONTACT_PHONE, CONTACT_PHONE_DISPLAY } from '../data/contact';
+import { trackLeadEvent, trackPhoneClick, trackWechatCopy } from '../lib/baiduTracking';
 
 export default function CTA() {
   const [copied, setCopied] = useState(false);
@@ -9,6 +10,7 @@ export default function CTA() {
     try {
       await navigator.clipboard.writeText(WECHAT_ID);
       setCopied(true);
+      trackWechatCopy('首页底部CTA');
       setTimeout(() => setCopied(false), 2000);
     } catch {
       /* ignore */
@@ -35,6 +37,7 @@ export default function CTA() {
             href="#contact"
             onClick={(e) => {
               e.preventDefault();
+              trackLeadEvent('cta_click', '首页底部CTA');
               document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
             }}
             className="group inline-flex items-center gap-2 px-8 py-4 bg-gold text-navy font-semibold text-base hover:bg-gold/90 transition-all shadow-gold"
@@ -52,6 +55,7 @@ export default function CTA() {
           </button>
           <a
             href={`tel:${CONTACT_PHONE}`}
+            onClick={() => trackPhoneClick('首页底部CTA')}
             className="inline-flex items-center gap-2 px-6 py-4 text-white/70 hover:text-gold transition-colors text-sm"
           >
             <Phone className="w-4 h-4" />

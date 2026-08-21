@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
+import { trackLeadEvent } from '../lib/baiduTracking';
 
 /**
  * Banner layout:
@@ -66,6 +67,7 @@ export default function Hero() {
               href="#contact"
               onClick={(e) => {
                 e.preventDefault();
+                trackLeadEvent('cta_click', '首页首屏');
                 document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
               }}
               className="group inline-flex items-center gap-2 px-8 py-4 bg-gold text-navy font-bold text-base hover:bg-gold/90 transition-all shadow-gold"

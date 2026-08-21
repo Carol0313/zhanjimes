@@ -7,7 +7,7 @@ const milestones = [
   { year: '2018', event: '服务客户突破500家，建立设计团队' },
   { year: '2021', event: '通过FSC环保认证，拓展海外市场' },
   { year: '2024', event: '智能化升级，年产能力突破500万只' },
-  { year: '2026', event: '深耕15周年，持续创新精品包装' },
+  { year: '2026', event: '持续深耕，创新精品包装' },
 ];
 
 const factoryShots = [

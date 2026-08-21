@@ -1,15 +1,17 @@
-import { Link, useParams, Navigate } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import PageHero from '../components/PageHero';
 import Seo from '../components/Seo';
 import { getCaseById, cases } from '../data/cases';
 import { getProductBySlug } from '../data/products';
 import { WECHAT_ID, WECHAT_QR, CONTACT_PHONE, CONTACT_PHONE_DISPLAY } from '../data/contact';
+import NotFoundPage from './NotFoundPage';
+import { trackLeadEvent, trackPhoneClick } from '../lib/baiduTracking';
 
 export default function CaseDetailPage() {
   const { id } = useParams();
   const item = id ? getCaseById(id) : undefined;
-  if (!item) return <Navigate to="/cases" replace />;
+  if (!item) return <NotFoundPage />;
 
   const product = item.productSlug ? getProductBySlug(item.productSlug) : undefined;
   const related = cases.filter((c) => c.category === item.category && c.id !== item.id).slice(0, 3);
@@ -91,14 +93,19 @@ export default function CaseDetailPage() {
                       </div>
                       <div>
                         电话：
-                        <a href={`tel:${CONTACT_PHONE}`} className="hover:text-gold transition-colors">
+                        <a
+                          href={`tel:${CONTACT_PHONE}`}
+                          onClick={() => trackPhoneClick(`案例:${item.id}`)}
+                          className="hover:text-gold transition-colors"
+                        >
                           {CONTACT_PHONE_DISPLAY}
                         </a>
                       </div>
                     </div>
                   </div>
                   <Link
-                    to="/#contact"
+                    to={`/?inquiry=${encodeURIComponent(item.title)}#contact`}
+                    onClick={() => trackLeadEvent('cta_click', `案例:${item.id}`)}
                     className="inline-flex items-center justify-center w-full gap-2 px-6 py-3.5 bg-gold text-navy font-semibold hover:bg-gold/90 transition-colors"
                   >
                     去留言并获取微信号

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 const SITE_URL = 'https://www.zhanjipacks.com';
 const DEFAULT_TITLE = '展吉包装 - 精品灰板裱糊盒定制专家 | 上海礼盒包装厂';
 const DEFAULT_DESC =
-  '展吉包装成立于2012年，专注精品灰板裱糊包装盒定制15年。主营纪念品礼盒、端午礼盒、化妆品礼盒、保健品礼盒等。从设计到生产一站式服务，上海青浦包装厂。';
+  '展吉包装自2012年起专注精品灰板裱糊包装盒定制。主营纪念品礼盒、端午礼盒、化妆品礼盒、保健品礼盒等，从设计到生产一站式服务。';
 
 type SeoProps = {
   title?: string;

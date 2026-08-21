@@ -9,7 +9,7 @@ import {
   CONTACT_PHONE,
   CONTACT_PHONE_DISPLAY,
 } from '../../data/contact';
-import { trackWechatCopy, trackPhoneClick, BAIDU_CONVERT } from '../../lib/baiduTracking';
+import { trackWechatCopy, trackPhoneClick } from '../../lib/baiduTracking';
 
 const LP_CASES = cases.filter((c) =>
   ['box-007', 'box-002', 'box-003', 'box-001', 'box-005', 'box-012'].includes(c.id),
@@ -114,7 +114,6 @@ export default function PremiumGiftBoxPage() {
               </button>
               <a
                 href={`tel:${CONTACT_PHONE}`}
-                data-agl-cvt={BAIDU_CONVERT.PHONE}
                 onClick={() => trackPhoneClick('百度落地页英雄区')}
                 className="inline-flex items-center justify-center gap-2 px-8 py-3.5 border-2 border-white text-white font-bold hover:bg-white hover:text-navy transition-all"
               >
@@ -210,7 +209,6 @@ export default function PremiumGiftBoxPage() {
                 <button
                   type="button"
                   onClick={copyWechat}
-                  data-agl-cvt={BAIDU_CONVERT.CONSULT}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gold/15 text-navy text-sm font-semibold hover:bg-gold/25 transition-colors"
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
