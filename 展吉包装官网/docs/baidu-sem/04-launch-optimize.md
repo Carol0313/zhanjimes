@@ -29,7 +29,7 @@
 
 | 天 | 动作 |
 |----|------|
-| D0–D1 | 账户重启、资质、绑域名、装 HM/转化码、确认 LP 可访问 |
+| D0–D1 | 消黄标、绑 `zhanjipacks.com`（不要 www）、装 HM/转化码、确认 LP 可访问 |
 | D2 | 自测转化；按 `03-campaign-build.md` 建计划；日预算 80–100；**只开贵州** |
 | D3–D7 | 杀无展现高价词；搜索词报告里有效原话加为关键词；无效加否定 |
 | D8 | 贵州 CPC 健康且有线索 → 开计划 B 一个扩展省；否则预算集中贵州 |
@@ -47,6 +47,6 @@
 
 广告说「设计 / 品质 / 烫金 UV / 精品灰板」→ 打开
 
-`https://www.zhanjipacks.com/lp/premium-gift-box`
+`https://zhanjipacks.com/lp/premium-gift-box`
 
 首屏应同一套话术，且**不出现上海工厂卖点**。

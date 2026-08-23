@@ -3,7 +3,7 @@
 落地页正式地址（带 UTM）：
 
 ```
-https://www.zhanjipacks.com/lp/premium-gift-box?utm_source=baidu&utm_medium=cpc&utm_campaign=gz_giftbox
+https://zhanjipacks.com/lp/premium-gift-box?utm_source=baidu&utm_medium=cpc&utm_campaign=gz_giftbox
 ```
 
 扩展省计划把 `utm_campaign` 改为 `yn_giftbox` 或 `gs_giftbox`。
@@ -15,7 +15,7 @@ https://www.zhanjipacks.com/lp/premium-gift-box?utm_source=baidu&utm_medium=cpc&
 | 设置 | 值 |
 |------|-----|
 | 计划名 | `计划A_贵州精品礼盒` |
-| 日预算 | **70–80 元** |
+| 日预算 | **60–80 元**（后台已设 60，跑通再加） |
 | 地域 | 贵州全省 |
 | 时段 | 周一至周六 8:30–20:00；周日暂停或出价×0.5 |
 | 设备 | 移动 100%；PC 可同步 |
@@ -125,7 +125,7 @@ DIY
 
 ### 显示 URL
 
-可填：`www.zhanjipacks.com/lp` 或后台允许的路径样式；真实跳转必须是完整落地页 URL。
+可填：`zhanjipacks.com/lp` 或后台允许的路径样式；真实跳转必须是完整落地页 URL（不要用 www）。
 
 ---
 

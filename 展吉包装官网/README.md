@@ -2,7 +2,7 @@
 
 上海展吉包装制品有限公司官方网站：精品灰板裱糊礼盒定制展示与获客站。
 
-域名：https://www.zhanjipacks.com/
+域名：https://zhanjipacks.com/（apex；www 证书未覆盖前请勿把广告指向 www）
 
 ## 技术栈
 
@@ -49,3 +49,6 @@ VITE_FORMSPREE_ID=你的表单ID
 | `/products/:slug` | 产品详情 |
 | `/cases` | 案例列表 |
 | `/cases/:id` | 案例详情 |
+| `/about` | 关于我们（主体 / 备案公示） |
+| `/privacy` | 隐私政策 |
+| `/lp/premium-gift-box` | 百度搜索推广落地页 |

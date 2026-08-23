@@ -9,7 +9,7 @@ const homeAnchors = [
   { label: '产品中心', href: '/products' },
   { label: '案例展示', href: '/cases' },
   { label: '工艺实力', href: '/#craftsmanship' },
-  { label: '关于我们', href: '/#about' },
+  { label: '关于我们', href: '/about' },
   { label: '联系我们', href: '/#contact' },
 ];
 
