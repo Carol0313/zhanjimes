@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import {
   Send,
   CheckCircle,
@@ -304,7 +305,11 @@ export default function InquiryForm({
         {submitting ? '提交中…' : '提交并获取微信号'}
       </button>
       <p className="text-xs text-center text-muted-foreground">
-        提交后将邮件通知业务，并展示微信号 {WECHAT_ID}
+        提交后将邮件通知业务，并展示微信号 {WECHAT_ID}。提交即表示您同意
+        <Link to="/privacy" className="text-gold hover:underline">
+          隐私政策
+        </Link>
+        。
       </p>
     </form>
   );

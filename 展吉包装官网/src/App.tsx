@@ -6,6 +6,8 @@ import ProductsPage from './pages/ProductsPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CasesPage from './pages/CasesPage';
 import CaseDetailPage from './pages/CaseDetailPage';
+import AboutPage from './pages/AboutPage';
+import PrivacyPage from './pages/PrivacyPage';
 import PremiumGiftBoxPage from './pages/lp/PremiumGiftBoxPage';
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
         <Route path="/products/:slug" element={<ProductDetailPage />} />
         <Route path="/cases" element={<CasesPage />} />
         <Route path="/cases/:id" element={<CaseDetailPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
       </Route>
       <Route element={<LpLayout />}>
         <Route path="/lp/premium-gift-box" element={<PremiumGiftBoxPage />} />

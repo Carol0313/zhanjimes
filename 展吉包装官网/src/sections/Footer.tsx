@@ -1,5 +1,14 @@
 import { Link } from 'react-router';
-import { WECHAT_ID, CONTACT_PHONE, CONTACT_PHONE_DISPLAY, CONTACT_EMAIL, CONTACT_ADDRESS } from '../data/contact';
+import IcpBeian from '../components/IcpBeian';
+import {
+  WECHAT_ID,
+  CONTACT_PHONE,
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_EMAIL,
+  CONTACT_ADDRESS,
+  COMPANY_NAME,
+  SITE_DISPLAY,
+} from '../data/contact';
 
 export default function Footer() {
   return (
@@ -15,7 +24,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-sm leading-relaxed max-w-md mb-4">
-              上海展吉包装制品有限公司，成立于2012年，专注精品灰板裱糊包装盒定制15年。
+              {COMPANY_NAME}，成立于2012年，专注精品灰板裱糊包装盒定制15年。
               从设计到生产一站式服务，为品牌提供高端包装解决方案。
             </p>
             <div className="text-sm">
@@ -46,8 +55,18 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/about" className="hover:text-gold transition-colors">
+                  关于我们
+                </Link>
+              </li>
+              <li>
                 <Link to="/#contact" className="hover:text-gold transition-colors">
                   联系我们
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="hover:text-gold transition-colors">
+                  隐私政策
                 </Link>
               </li>
             </ul>
@@ -73,14 +92,20 @@ export default function Footer() {
               </li>
               <li>
                 <span className="text-white/40">网址：</span>
-                <span>www.zhanjipacks.com</span>
+                <span>{SITE_DISPLAY}</span>
               </li>
             </ul>
           </div>
         </div>
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div>© 2026 上海展吉包装制品有限公司 版权所有</div>
-          <div>精品灰板裱糊盒定制专家 · www.zhanjipacks.com</div>
+          <div>© {new Date().getFullYear()} {COMPANY_NAME} 版权所有</div>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <IcpBeian />
+            <Link to="/privacy" className="hover:text-gold transition-colors">
+              隐私政策
+            </Link>
+            <span>精品灰板裱糊盒 · {SITE_DISPLAY}</span>
+          </div>
         </div>
       </div>
     </footer>

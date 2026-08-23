@@ -4,7 +4,7 @@ import PageHero from '../components/PageHero';
 import Seo from '../components/Seo';
 import { getCaseById, cases } from '../data/cases';
 import { getProductBySlug } from '../data/products';
-import { WECHAT_ID, WECHAT_QR, CONTACT_PHONE, CONTACT_PHONE_DISPLAY } from '../data/contact';
+import { WECHAT_ID, WECHAT_QR, CONTACT_PHONE, CONTACT_PHONE_DISPLAY, SITE_URL } from '../data/contact';
 
 export default function CaseDetailPage() {
   const { id } = useParams();
@@ -20,7 +20,7 @@ export default function CaseDetailPage() {
         title={`${item.title} | 展吉包装案例`}
         description={item.summary}
         path={`/cases/${item.id}`}
-        image={`https://www.zhanjipacks.com${item.image}`}
+        image={`${SITE_URL}${item.image}`}
       />
       <PageHero
         title={item.title}

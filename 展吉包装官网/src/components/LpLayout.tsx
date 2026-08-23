@@ -5,7 +5,9 @@ import {
   CONTACT_PHONE,
   CONTACT_PHONE_DISPLAY,
   CONTACT_ADDRESS,
+  COMPANY_NAME,
 } from '../data/contact';
+import IcpBeian from './IcpBeian';
 import { trackPhoneClick, BAIDU_CONVERT } from '../lib/baiduTracking';
 import ScrollToTop from './ScrollToTop';
 import BaiduTracking from './BaiduTracking';
@@ -39,9 +41,12 @@ export default function LpLayout() {
       </main>
       <footer className="border-t border-border/80 bg-navy text-white/70 py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs sm:text-sm space-y-1">
-          <div className="text-white/90 font-medium">上海展吉包装制品有限公司</div>
+          <div className="text-white/90 font-medium">{COMPANY_NAME}</div>
           <div>{CONTACT_ADDRESS}</div>
-          <div className="pt-2 text-white/50">© {new Date().getFullYear()} 展吉包装 · 精品灰板裱糊礼盒</div>
+          <div className="pt-2 text-white/50 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>© {new Date().getFullYear()} 展吉包装 · 精品灰板裱糊礼盒</span>
+            <IcpBeian className="text-white/50" />
+          </div>
         </div>
       </footer>
     </div>

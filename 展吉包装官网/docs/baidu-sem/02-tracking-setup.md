@@ -5,7 +5,7 @@
 ## 1. 百度统计（必做）
 
 1. 打开 [https://tongji.baidu.com](https://tongji.baidu.com) 用同一企业账号登录
-2. 新增网站：`www.zhanjipacks.com`
+2. 新增网站：`zhanjipacks.com`（不要填 www）
 3. 复制统计代码里的 **HM ID**（`hm.js?` 后面那串）
 4. 写入项目 `.env`：
    ```
@@ -37,7 +37,7 @@
 ## 3. 自测清单（开消耗前）
 
 - [ ] 打开任意页面，百度统计实时访客有人
-- [ ] 在落地页 `/lp/premium-gift-box` 提交一次测试表单，后台转化有记录（或调试工具显示已触发）
+- [ ] 在落地页 `https://zhanjipacks.com/lp/premium-gift-box` 提交一次测试表单，后台转化有记录（或调试工具显示已触发）
 - [ ] 点「复制微信号」、点电话链接，次转化有触发
 - [ ] 生产环境用 HTTPS 正式域名测试（本地 localhost 可能不计入）
 

@@ -8,6 +8,7 @@ import {
   WECHAT_QR,
   CONTACT_PHONE,
   CONTACT_PHONE_DISPLAY,
+  SITE_URL,
 } from '../../data/contact';
 import { trackWechatCopy, trackPhoneClick, BAIDU_CONVERT } from '../../lib/baiduTracking';
 
@@ -65,7 +66,7 @@ export default function PremiumGiftBoxPage() {
         title="展吉包装｜精品灰板礼盒定制 · 设计到位 · 质感高级"
         description="专注精品灰板裱糊礼盒：设计定制、烫金UV与裱糊工艺，化妆品/保健品/酒类/食品礼盒均可询价。"
         path="/lp/premium-gift-box"
-        image={`https://www.zhanjipacks.com${heroImage}`}
+        image={`${SITE_URL}${heroImage}`}
         noindex
       />
 
